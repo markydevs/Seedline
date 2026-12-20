@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.*
+
+# Local hunt recordings
+*.m4a
+*.wav
+*.mp3
+*.webm
+*.ogg

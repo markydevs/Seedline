@@ -1,0 +1,2528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; worker-src blob:; media-src blob:; img-src data:; connect-src 'none'">
+<title>Seedline · Gen 4 RNG</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132e31;--mut:#607578;--line:#dce5e2;--teal:#007869;--mint:#75f6c2;--orange:#ffc17f;--mono:'SFMono-Regular',Menlo,Consolas,monospace}
+body{margin:0;background:#f3f6f4;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
+button{border:1px solid #cedbd8;background:white;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-weight:590;white-space:nowrap;min-height:41px;font-size:14px;transition:background .13s}
+button:hover{background:#ecf5f1}button:active{transform:translateY(1px)}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #15b994;outline-offset:3px}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
+.wrap{max-width:1220px;width:93%;margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.row,nav,header .wrap,.brand{display:flex;align-items:center;gap:12px}
+.split{justify-content:space-between}.flex{flex:1;min-width:0}.wraprow{flex-wrap:wrap}
+header .wrap{height:73px;justify-content:space-between}
+.brand{font-size:23px;font-weight:730;letter-spacing:-1px;gap:10px}
+.brand svg{width:35px;height:35px}
+nav{height:100%;gap:18px}nav button{border:0;border-bottom:3px solid transparent;height:100%;border-radius:0;color:var(--mut);padding:3px 12px 0;background:transparent;font-size:15px}
+nav button.active{color:var(--teal);border-color:var(--teal)}
+.tools{gap:6px;justify-content:flex-end}
+.icon{width:38px;min-height:38px;border:0;padding:5px;background:transparent}
+.ghost{background:transparent;border:0;color:var(--teal);min-height:32px;padding:5px 7px}
+main{padding:30px 0}
+h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-1px;line-height:1.2}h2{font-size:18px;letter-spacing:-.45px}h3{font-size:15px}
+small,.small{font-size:13px;color:var(--mut)}.sub{color:var(--mut);font-size:14px;margin-top:5px}
+.eyebrow{font-weight:700;letter-spacing:1.6px;font-size:11px;text-transform:uppercase}
+.overview{margin:0 0 21px;gap:20px}
+.context{gap:24px}.context>div{padding-left:23px;border-left:1px solid #d5e1dd}
+.context span{display:block;color:var(--mut);font-size:12px;font-weight:510;margin-bottom:2px}
+.context b,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.context b{font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 341px;gap:20px;align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
+.panel{background:#fff;border-radius:18px;border:1px solid var(--line);padding:21px;box-shadow:0 2px 4px #152f2804}
+.hero{position:relative;isolation:isolate;overflow:hidden;color:white;background:linear-gradient(170deg,#0a2230 10%,#103640 72%,#176363);border-radius:20px;padding:25px 30px 0;container-type:inline-size}
+#scene{position:absolute;z-index:-1;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.hero .eyebrow{color:#a8ccca}
+.herohead{height:33px}
+.stage{gap:9px;color:#c4d9d9;font-size:14px}
+.stage strong{color:white;font-size:16px;letter-spacing:-.3px}
+.stage .num{font:600 13px var(--mono);color:var(--mint);border:1px solid #87e9c349;background:#4bf6b313;border-radius:7px;padding:4px 8px}
+.hero button{background:#081d2e66;border-color:#badcd433;color:#e8faf7;font-size:13px;padding:6px 11px;min-height:34px}
+.hero button:hover{background:#204850}
+.readout{display:grid;grid-template-columns:1fr 21%;align-items:center;gap:3%;margin:29px 0 24px}
+#digits{font:560 17.5cqw/.98 var(--mono);letter-spacing:-.073em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:-.05em}
+#digits span{color:#94c0ba}#digits i{font-style:normal;font-size:.85em}
+.count{border-left:1px solid #aadbd444;text-align:center;min-width:0}
+#beat{font:650 11cqw/1.14 var(--mono);color:var(--mint);letter-spacing:-.07em}
+#rail{display:grid;gap:8px;grid-template-columns:repeat(var(--total),1fr)}
+.cell{min-width:0;text-align:center}
+.cell b{display:block;font-size:min(5.5cqw,30px);font-weight:600;line-height:1.7;color:#daebe9;background:#173c47e6;border:1px solid #ffffff38;border-radius:10px}
+.cell small{display:block;margin-top:7px;font:500 min(2.25cqw,13px) var(--mono);color:#dcf4ef}
+.cell:last-child b{border-color:#ffd69a99;color:#ffd397}
+.cell.past b{background:#245d58;border-color:#61dbac60;color:#96ecce}
+.cell.now b{background:var(--mint);color:#092f27;border-color:#a5fce3;box-shadow:0 0 22px #57ffd846}
+.cell.now:last-child b{background:var(--orange);border-color:var(--orange);color:#38230c}
+.go #beat,.go #digits{color:var(--orange)}
+#cueText{margin-top:14px;text-align:center;font-size:14px;color:#e3f5f3;min-height:24px;font-weight:530}
+#cueText b{color:var(--mint)}.go #cueText{font-size:18px;color:#ffddab;line-height:1}
+.land{height:clamp(79px,14cqw,119px)}
+.bar{padding:18px 22px;display:grid;gap:17px}
+.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.primary:hover{background:#00675b}
+.big{font-size:16px;min-height:50px;padding:10px 18px;border-radius:12px}
+kbd{border:1px solid currentColor;border-radius:5px;padding:1px 5px;font:11px -apple-system,sans-serif;opacity:.8}
+#helper.helperActive{background:var(--cloud);border-color:var(--teal);color:var(--teal)}
+#start.ready{background:#98f4c3;color:#103c32}
+#start.waiting{background:#304e50;color:white}
+#start.cancel,#record.cancel{background:#ae412e;border-color:#ae412e}
+.rule{border-top:1px solid var(--line);padding-top:15px}
+.pulse{position:relative;height:5px;border-radius:8px;background:#e2ebe8;overflow:hidden}
+.pulse i{position:absolute;inset:0;background:var(--teal);transform-origin:left}
+.settingshead{margin-bottom:15px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:570;color:#4a6365}
+input,select{color:var(--ink);background:#f8faf9;display:block;min-width:0;width:100%;padding:9px 10px;border:1px solid #d6e1de;border-radius:9px;font-weight:530;font-size:15px;line-height:1.25;height:40px;margin-top:5px;font-variant-numeric:tabular-nums}
+input[type=checkbox]{accent-color:var(--teal);width:17px;height:17px;margin:0;flex-shrink:0}
+input[type=range]{accent-color:var(--teal);padding:0}
+input[type=number]{font-family:var(--mono)}
+.check{display:flex;gap:9px;align-items:center;font-size:13px}
+.info{background:#ecf7f2;border-radius:11px;color:#145c51;padding:12px 14px;font-size:13px}
+.info strong{font-size:17px}.warn{color:#91501b;background:#fff3e3}
+#helperStats{display:grid;gap:7px}
+label.inline{display:flex;align-items:center;gap:8px;font-size:13px}label.inline select{width:auto;margin:0}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12px;padding:18px 2px}
+.fine{font-size:12px;color:var(--mut)}
+#delayHit{margin:0;width:100%;flex:1}
+.panel>.rule{margin-top:16px}
+#recordView .hero{padding-bottom:24px}
+#monitor{width:100%;display:block;height:118px;margin:15px auto 18px}
+#recordView .hero h2{font-size:25px;letter-spacing:-.7px}
+#recordView .hero .small{color:#b0d5d1}
+#record{background:var(--mint);color:#0b3029;border:0;font-size:16px}
+#record.cancel{color:white;background:#bb4739}
+#recordView #import{min-height:50px;font-size:15px;padding:10px 16px}
+#recordView .hero .check{color:#d4eeea;margin-top:16px}
+.result{font-size:16px;line-height:1.5}.result h2{font-size:23px}
+.result p{margin-top:6px}
+.green{color:var(--teal)}.amber{color:#a55715}
+.result .metrics{display:grid;grid-template-columns:1.2fr 1.1fr 1fr;gap:10px;margin:16px 0}
+.metrics div{background:#f2f6f5;border-radius:12px;padding:13px}
+.metrics b{display:block;overflow-wrap:anywhere;font:600 22px var(--mono);letter-spacing:-1px;margin-top:4px}
+#pitchList{max-height:275px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:left}
+th{color:var(--mut);font-weight:550;font-size:12px}th,td{padding:10px;border-bottom:1px solid var(--line)}
+details{margin-top:12px}summary{font-size:14px;font-weight:600;color:var(--teal);padding:4px 0}
+dialog{border:none;border-radius:19px;padding:24px;color:var(--ink);width:min(92vw,510px);max-height:89vh;box-shadow:0 20px 60px #041d2555}
+dialog::backdrop{background:#071d28a6;backdrop-filter:blur(4px)}
+dialog h2{font-size:22px}dialog .stack{margin-top:16px}dialog p{font-size:14px;color:#41595a}
+.dialogHead{position:sticky;top:-24px;padding-top:10px;margin-top:-10px;background:white;z-index:1}
+#toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:22px;border-radius:12px;background:#132e31;color:white;padding:12px 18px;width:max-content;max-width:92%;box-shadow:0 3px 18px #0002}
+#history{overflow:auto}
+body.focus .grid{grid-template-columns:minmax(0,1fr)}body.focus aside,body.focus .overview,body.focus footer{display:none}body.focus .wrap{max-width:1050px}
+@media(max-width:990px){.grid{grid-template-columns:minmax(0,1fr) 290px;gap:14px}.panel{padding:16px}.hero{padding:20px 20px 0}.context{gap:14px}.context>div{padding-left:13px}.bar .row{gap:8px}.big{padding:10px 12px}kbd{display:none}.stage strong{font-size:14px}.stage{gap:6px}#rail{gap:5px}.land{height:92px}.wrap{width:95%}nav{gap:4px}}
+@media(max-width:800px){.wrap{width:93%;max-width:700px}.grid{grid-template-columns:1fr}header .wrap{height:auto;flex-wrap:wrap;padding-top:10px;gap:5px}nav{width:100%;height:47px;order:3}nav button{flex:1;font-size:14px;padding:2px 4px 0}.overview{align-items:flex-start;flex-direction:column;gap:14px}h1{font-size:24px}.context{width:100%;justify-content:space-between}.context>div:first-child{padding-left:0;border:0}.context b{font-size:14px}main{padding:19px 0}.stack{gap:13px}.context span{font-size:11px}.land{height:87px}.hero{border-radius:16px}.herohead{gap:6px}.stage strong{font-size:14px}.cell b{font-size:5.6cqw}.hero .eyebrow{font-size:10px}.result .metrics b{font-size:17px}.metrics div{padding:8px}.hero button{font-size:12px}.herohead .stage .num{font-size:11px}.controls{flex-wrap:wrap}.controls .primary{flex-basis:55%}#recordView .hero{padding:20px 16px}.tools{gap:1px}.context{gap:8px}input,select{font-size:16px}.herohead .stage{gap:6px}}
+@media(max-width:490px){.hero{padding:16px 14px 0}.hero .stage strong{font-size:13px}.hero .stage{font-size:12px}.herohead button{padding:6px}.herohead button svg{width:16px}.herohead button span{display:none}.readout{margin:24px 0 18px}.cell b{border-radius:7px;line-height:1.95}.cell small{font-size:2.9cqw}.land{height:68px}.hero .eyebrow{letter-spacing:1px}.brand{font-size:21px}.bar{padding:14px}.controls .big{font-size:14px;padding:8px 11px}.context b{font-size:13px}.context>div{padding-left:8px}.panel{border-radius:14px}.helperline{flex-wrap:wrap}.helperline button{flex:1}#cueText{font-size:13px;margin-top:12px}.cell.compact small{display:none}.cell.compact b{font-size:4.5cqw}.metrics small{font-size:11px}#recordView #import{font-size:13px;padding:8px}.result .row{flex-wrap:wrap}footer{padding:14px 0}.brand svg{width:30px}}
+/* Seasonal handheld palette */
+:root{--cloud:var(--day-cloud,#e6effa);--ink:var(--day-ink,#1d3253);--teal:var(--day-accent,#305fa8);--night:#101e41;--horizon:#253e71;--line:color-mix(in srgb,var(--teal) 20%,white);--mut:color-mix(in srgb,var(--ink) 77%,white)}
+body{isolation:isolate;min-height:100vh;background-color:var(--cloud);background-image:radial-gradient(color-mix(in srgb,var(--teal) 11%,transparent) .8px,transparent 1px),linear-gradient(175deg,#ffffff66,transparent 80%);background-size:8px 8px,100% 100%}
+header{background:color-mix(in srgb,var(--cloud) 23%,white);box-shadow:0 2px 0 #fff9}
+header .wrap{height:66px}
+.brand svg{width:34px;height:34px;shape-rendering:crispEdges}
+.brand{letter-spacing:-.85px}
+button,input,select{border-color:var(--line)}
+button:hover{background:color-mix(in srgb,var(--cloud) 72%,white)}
+input,select{background:color-mix(in srgb,var(--cloud) 34%,white)}
+label{color:var(--mut)}
+input[type=checkbox],input[type=range]{accent-color:var(--teal)}
+:focus-visible{outline-color:var(--teal)}
+.primary:hover{background:color-mix(in srgb,var(--teal) 80%,black);border-color:var(--teal)}
+.panel{border-radius:15px;box-shadow:0 3px 0 color-mix(in srgb,var(--teal) 12%,transparent),0 6px 18px #20385405}
+.panel,.bar{background:color-mix(in srgb,var(--cloud) 7%,white)}
+.panel .info:not(.warn),.metrics div{background:color-mix(in srgb,var(--cloud) 76%,white);color:var(--ink)}
+.context>div{border-color:color-mix(in srgb,var(--teal) 26%,white)}
+#clockBox,.routeBox{box-shadow:inset 0 0 0 2px #ffffff14,0 3px 0 var(--night),0 6px 0 #fff9}
+.hero{background:linear-gradient(170deg,var(--night),var(--horizon)) padding-box;border-radius:17px}
+.hero:before{content:'';position:absolute;inset:0;z-index:-3;pointer-events:none;background:radial-gradient(#ffffff11 1px,transparent 1px) 0 0/5px 5px}
+#clockBox{padding:20px 26px 0;background:linear-gradient(var(--night),var(--horizon) 62%)}
+#clockBox .readout{margin:19px 0}
+.hero .eyebrow,.hero button,.hero .stage,#recordView .hero .small,#recordView .hero .check{color:#eaf3ff}
+.hero button:hover{background:var(--horizon)}
+.hero .stage .num{background:#ffffff0f;border-color:#ffffff45}
+#digits span{color:var(--mint);opacity:.8}
+#digits{font-weight:600;text-shadow:0 4px 0 #0002}
+.cell b{border-radius:8px;background:color-mix(in srgb,var(--horizon) 85%,white);color:white;box-shadow:inset 0 -3px 0 #0002,inset 0 1px 0 #ffffff20;line-height:1.58}
+.cell small{color:#f5f8ff}
+.cell:last-child b{color:#ffe09b;border-color:#ffda89aa}
+.cell.past b{background:color-mix(in srgb,var(--horizon) 78%,var(--mint));color:var(--mint);border-color:#ffffff30}
+.cell.now b{color:var(--night);box-shadow:0 0 16px #ffffff38}
+#cueText{color:#f4f7ff;margin-top:10px;position:relative;z-index:1}
+#scene,#micScene{position:static;display:block;image-rendering:pixelated;width:100%;height:auto;pointer-events:none}
+.land{position:relative;margin:0 -26px;height:auto;isolation:isolate;pointer-events:none}
+.weather{position:absolute;bottom:0;left:0;width:100%;height:auto;image-rendering:pixelated;pointer-events:none;z-index:0;mask-image:linear-gradient(to bottom,transparent 0%,black 33%)}
+.routeBox{padding-bottom:0!important}
+.routeBox .land{margin:14px -30px 0}
+.routeBox #monitor{height:83px}
+.routeBox .weather{mask-image:linear-gradient(to bottom,transparent 23%,black 48%)}
+#seasonBtn{background:var(--cloud);border:1px solid var(--line);color:var(--teal);padding:6px 11px;min-height:36px;gap:7px;border-radius:10px;margin-right:6px;font-weight:650;font-size:13px}
+#seasonBtn b{width:6px;height:6px;border-bottom:1.8px solid;border-right:1.8px solid;transform:translateY(-1px) rotate(45deg);margin-left:3px}
+#seasonBtn:hover{filter:brightness(.97)}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#choices button{padding:0;display:block;white-space:normal;text-align:left;border-radius:11px;overflow:hidden;border:2px solid var(--line);font-size:15px}
+#choices [data-choose=auto]{grid-column:1/-1;display:flex;justify-content:flex-start;padding-left:15px;gap:0}
+#choices button span{display:block;padding:9px 13px}
+#choices button small{display:block;font-size:12px;font-weight:450}
+#choices button[aria-pressed=true]{border-color:var(--teal);background:var(--cloud);color:var(--teal)}
+#choices canvas{width:100%;display:block;image-rendering:pixelated}
+#choices svg{width:24px;height:24px}
+#appearance{width:min(94vw,480px)}
+#appearance .inline{font-size:15px;color:var(--ink);justify-content:space-between}
+#appearance select{min-width:145px}
+#pageWeather,#grove{position:fixed;pointer-events:none;z-index:-1;image-rendering:pixelated;left:0;width:100%}
+#pageWeather{top:0;height:100%}
+#grove{bottom:0;height:min(27vh,20vw,300px);opacity:.24;mask-image:linear-gradient(90deg,black,transparent 22%,transparent 78%,black)}
+body.wideWeather{background-image:linear-gradient(165deg,#ffffff70,transparent 55%),linear-gradient(0deg,color-mix(in srgb,var(--teal) 16%,transparent),transparent 65%);background-size:cover;background-attachment:fixed}
+.wideWeather header{background:color-mix(in srgb,var(--cloud) 19%,#ffffffba)}
+.wideWeather :is(.panel,.bar){background:color-mix(in srgb,var(--cloud) 6%,#ffffffdf)}
+@media(prefers-reduced-motion:reduce){#pageWeather{display:none}}
+#seasonHint{font-size:13px}
+main{padding-top:24px}
+.overview{margin-bottom:17px}
+@media(max-width:990px){#clockBox{padding:18px 20px 0}.land{margin:0 -20px}.routeBox .land{margin:14px -20px 0}.tools{gap:2px}#seasonBtn{margin:0 3px 0 0;padding:5px 7px}nav button{padding-left:8px;padding-right:8px}}
+@media(max-width:800px){header .wrap{height:auto}.routeBox .land{margin:14px -16px 0}.readout{margin:20px 0}main{padding-top:18px}.weather{mask-image:linear-gradient(to bottom,transparent 0%,black 34%)}}
+@media(max-width:490px){#clockBox{padding:15px 14px 0}.land{margin:0 -14px}#clockBox .readout{margin:19px 0 16px}.cell b{line-height:1.85}#seasonBtn{gap:4px;padding:5px 8px}#seasonBtn b{display:none}#seasonBtn svg{width:16px}.tools .icon{width:32px}.brand{gap:6px;font-size:20px}#choices{gap:8px}#choices button span{padding:8px}#appearance{padding:18px}#recordView .routeBox{padding-bottom:0}.routeBox #monitor{height:68px}}
+@media(max-width:370px){#seasonBtn span{display:none}}
+@media(max-height:850px) and (min-width:801px){header .wrap{height:59px}main{padding-top:16px}.overview{margin-bottom:13px}.bar{gap:10px;padding:14px 19px}.bar .rule{padding-top:11px}#clockBox .readout{margin:12px 0}.land{max-height:150px}.land #scene,.land #micScene{max-height:150px;object-fit:cover;object-position:bottom}.bar .big{min-height:46px}#clockBox .weather,.routeBox .weather{max-height:212px}}
+#help[open],#config[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
+:is(#help,#config) .dialogHead{position:static;margin:0;padding:18px 22px 12px;flex:none;border-bottom:1px solid var(--line)}
+:is(#help,#config)>.stack{margin:0;padding:18px 22px 22px;overflow:auto;min-height:0;overscroll-behavior-x:contain}
+#help h3{margin-bottom:4px}
+#help details{margin:0;border-top:1px solid var(--line);padding-top:8px}
+#help details p{margin:5px 0}
+#help .extras{display:grid;gap:8px}
+#help a,#result a{color:var(--teal);text-underline-offset:2px;font-weight:600}
+#help p{line-height:1.45}
+.liveTag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--teal);font-size:11px;letter-spacing:.065em;font-weight:700;padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--teal) 9%,white)}
+.liveTag:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.liveTitle{margin:0}
+#liveStatus{font-size:13px;color:var(--mut);margin-top:9px;min-height:19px}
+
+/* Compact settings and verification */
+.compactDetails{margin:0}
+.compactDetails>summary{list-style:none;display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:650;padding:4px 0;cursor:pointer}
+.compactDetails>summary::-webkit-details-marker{display:none}
+.compactDetails>summary:before{content:"";border-right:2px solid currentColor;border-bottom:2px solid currentColor;width:6px;height:6px;transform:rotate(-45deg);margin-right:2px}
+.compactDetails[open]>summary:before{transform:rotate(45deg) translateY(-2px)}
+.compactDetails>summary .small,.compactDetails>summary small{margin-left:auto;font-weight:450;text-align:right}
+.advancedBody{margin-top:13px}
+#timerAdvanced[open]>summary{margin-bottom:4px}
+#timerAdvanced[open]>summary .small{display:none}
+#timerAdvanced .rule{margin-top:14px}
+body[data-tab="timer"] #timerAdvanced>summary{display:none}
+body[data-tab="timer"] #timerAdvanced>.advancedBody{margin-top:0}
+body[data-tab="record"] #timerOptions .settingshead{margin-bottom:8px}
+#phoneOptions #phoneRoamerHint{line-height:1.4}
+#phoneOptions .compactDetails{border-top:1px solid var(--line);padding-top:9px}
+#details .advancedBody{margin-top:10px}
+#details[open] #pitchList{max-height:275px}
+#phoneView .phonePanel{padding:18px}
+#phoneFromChatot{justify-self:start;font-size:13px}
+#phoneView .phonePanel>.rule{margin-top:1px;padding-top:12px}
+#phoneResult .metrics b{font-size:clamp(17px,2vw,22px)}
+/* Phone verification */
+.phonePanel{gap:12px}
+.phoneResponses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.phoneResponses button{white-space:normal;flex-direction:column;align-items:flex-start;text-align:left;min-height:75px;padding:10px 12px;gap:5px}
+.phoneResponses b{font:700 21px var(--mono);color:var(--teal)}
+.phoneResponses span{font-size:13px;line-height:1.3}
+#phoneSequence{display:flex;flex-wrap:wrap;gap:4px;max-height:100px;overflow:auto;margin-top:7px}
+#phoneSequence span{display:grid;place-items:center;width:26px;height:26px;border-radius:5px;background:var(--cloud);font:650 13px var(--mono)}
+#phoneResult .metrics{margin:0}
+#phoneResult .phoneTable{overflow:auto;max-height:240px}
+#phoneResult .row{flex-wrap:wrap}
+#phoneResult p{margin-top:0}
+@media(max-width:430px){nav button{font-size:12px;gap:4px}nav button svg{display:none}.phoneResponses button{padding:9px;min-height:95px}.phoneResponses span{font-size:12px}}
+/* Post-timer verification */
+#verifyAttempt{display:grid;gap:12px}
+#verifyAttempt h2{font-size:17px;letter-spacing:-.35px}
+.verifyChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.verifyChoices button{padding:11px 12px;min-height:50px;white-space:normal;justify-content:center;text-align:center;font-size:15px}
+#verifyRoutes{display:flex;flex-wrap:wrap;gap:6px 9px;margin-top:1px}
+#verifyRoutes span{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--cloud) 80%,white);font-size:13px}
+#verifyRoutes b{color:var(--teal);font-size:16px}
+#timerView .bar.complete .controls{border-top:1px solid var(--line);padding-top:12px}
+#timerView .bar.complete #start{background:white;color:var(--ink);border-color:var(--line);min-height:42px;font-size:14px}
+#timerView .bar.complete #start:hover{background:var(--cloud)}
+#timerView .controls{flex-wrap:wrap}
+#timerView .controls #start{flex:1 1 160px}
+#timerView .controls #helper{flex:0 1 auto}
+#timerView #helperRow select{height:34px;padding:5px 8px}
+@media(max-width:490px){#timerView .controls #helper{flex:1 1 100%}}
+
+#routeVerdict{display:grid;gap:3px;font-size:13px;line-height:1.4}
+#routeVerdict strong{font-size:15px}
+#routeVerdict.miss{background:#fff0e5;color:#965021}
+#roamerView #routeVerdict.match{background:#e7f5ed;color:#176347}
+#routeNext{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#routePhone{grid-column:1/-1}
+#routeNext button{white-space:normal;padding:9px 6px;font-size:13px}
+@media(max-width:490px){.verifyChoices button{font-size:13px;padding:9px 6px;gap:5px}.verifyChoices button svg{width:16px}#verifyRoutes span{padding:5px 8px;font-size:12px}#verifyRoutes b{font-size:14px}#timerView .controls #start{flex:1 1 100%}}
+@media(max-width:490px){.verifyChoices button{flex-direction:column;gap:4px;min-height:61px}.verifyChoices button kbd{display:none}}
+/* Roamer verification */
+.roamerTable{overflow-x:auto}
+.roamerTable table{white-space:normal}
+.roamerTable th,.roamerTable td{padding:10px 8px}
+.roamerTable td:first-child{font-weight:650}
+.roamerTable select{margin:0;min-width:96px}
+.roamerTable th{text-align:left}
+.roamerPrediction{font-size:18px;font-weight:650;color:var(--teal)}
+#roamerView{grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:start}
+#roamerView .roamerResults{grid-column:1/-1}
+#roamerView .roamerActions{display:flex;gap:8px;flex-wrap:wrap}
+#routeMatches{max-height:490px;overflow:auto}
+#routeMatches th{position:sticky;top:0;background:white;z-index:1}
+#routeMatches .routeTarget td{background:color-mix(in srgb,var(--cloud) 75%,white)}
+#roamerView .roamerSettings{align-self:start}
+#roamerStatus{margin-top:12px}
+@media(max-width:800px){#roamerView{grid-template-columns:1fr}#roamerView .roamerResults{grid-column:auto}nav{gap:0}nav button{gap:5px}}
+@media(max-width:490px){nav button{font-size:12px}nav button svg{width:15px}.roamerTable table{font-size:12px}.roamerTable select{font-size:14px;min-width:80px}.roamerTable th,.roamerTable td{padding:8px 4px}.roamerPrediction{font-size:16px}}
+#roamerView{grid-template-columns:minmax(0,1fr) minmax(375px,34%);gap:16px}
+#roamerView .panel{min-width:0}
+#roamerView .roamerSettings{gap:12px}
+#roamerView .roamerTable td,#roamerView .roamerTable th{padding:9px 4px}
+#roamerView .roamerTable select{min-width:80px;padding:7px 4px;font-size:13px}
+#roamerView .roamerTable th{font-size:12px}
+#roamerView .roamerTable td{font-size:13px}
+#roamerView .roamerTable td.roamerPrediction{font-size:16px;text-align:center}
+.roamerTable .mapField{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+#roamerView .roamerActions button{font-size:13px;padding:7px 8px;min-height:34px}
+#roamerView .rule{margin-top:1px;padding-top:13px}
+#roamerView .roamerResults .rule{margin-top:14px}
+#routeMap{gap:13px;grid-template-columns:minmax(0,1fr)}
+#mapZoom{white-space:nowrap}
+#routeMap>.split{flex-wrap:wrap}
+.atlasModes,.atlasSpecies{display:flex;align-items:center;gap:4px}
+.atlasModes{padding:3px;background:var(--cloud);border-radius:11px}
+.atlasModes button,.atlasSpecies button{padding:6px 11px;font-size:13px;min-height:34px;border-radius:8px}
+.atlasModes button{background:transparent;border:0}
+.atlasModes button[aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 1px 4px #112a471a}
+.atlasSpecies{gap:7px}
+.atlasSpecies button{flex:1;min-height:40px}
+.atlasSpecies b{font:600 13px var(--mono);border-radius:5px;background:var(--cloud);padding:2px 5px}
+.atlasSpecies button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.atlasSpecies button[aria-pressed=true] b{background:#ffffff30}
+#atlasScroll{position:relative;overflow:auto;border-radius:12px;border:1px solid #26496147;background:#65abc9;overscroll-behavior-x:contain}
+#atlasScroll.zoomed{max-height:460px;overscroll-behavior-y:contain}
+#atlasScroll.zoomed .atlasArt{width:155%;min-width:690px}
+.atlasArt{width:100%;aspect-ratio:8/5;position:relative;container-type:inline-size;isolation:isolate}
+#routeCanvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#atlasLabels,#atlasNumbers{position:absolute;inset:0;pointer-events:none}
+#atlasLabels span{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);font-size:1.64cqw;letter-spacing:.005em;font-weight:750;color:#173c41;text-shadow:0 1px 0 #fff9}
+#atlasLabels .cityName{border-radius:4px;padding:0 4px;background:#ffffe7eb;box-shadow:0 1px 2px #21484238}
+#atlasLabels .landName{font-style:italic;color:#153843;text-shadow:0 1px 1px #fff,0 -1px 1px #ffffffad;font-size:1.5cqw}
+#atlasNumbers .mapNumber{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#fffef4;color:#193c4e;border:2px solid #335966;box-shadow:0 2px 0 #24445788;border-radius:6px;font:750 clamp(11px,2.15cqw,19px)/1 var(--mono);letter-spacing:-.04em;padding:0;min-height:0;width:clamp(24px,5.5cqw,50px);height:clamp(22px,4.3cqw,39px)}
+#atlasNumbers .mapTarget{outline:3px solid #ffce45;outline-offset:1px;box-shadow:0 0 0 5px #72591d}
+#atlasNumbers .mapNumber[aria-pressed=true]{background:#143c75;color:white;border-color:white;z-index:2}
+#atlasNumbers .mapNumber:is(:hover,.roadHover,:focus-visible){background:#ffe48c;color:#1b3146;z-index:3;transform:translate(-50%,-50%) scale(1.12)}
+#atlasNumbers .mapNumber:focus-visible{outline:3px solid #16223b;outline-offset:2px}
+.mapKey{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mut)}
+.mapKey i{height:13px;width:16px;border-radius:4px;background:#143c75;border:1px solid white;box-shadow:0 0 0 1px #143c75}
+#mapTargetKey i{background:white;box-shadow:0 0 0 2px #eaaa20}
+.atlasFoot{gap:15px;flex-wrap:wrap}
+.atlasFoot button{margin-left:auto}
+.atlasTouch{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.atlasTouch button,.atlasFoot button{font-size:13px;min-height:29px;padding:3px 6px}
+@media(max-width:1030px){#roamerView{grid-template-columns:minmax(0,1fr) 350px}#roamerView .panel{padding:14px}.atlasSpecies button,.atlasModes button{padding:6px;font-size:12px}.atlasSpecies button{gap:5px}}
+@media(max-width:900px){#roamerView{grid-template-columns:minmax(0,1fr)}#roamerView .roamerTable select{font-size:15px}#roamerView .roamerTable th,#roamerView .roamerTable td{padding:9px 5px}}
+@media(max-width:540px){.atlasSpecies{gap:4px}.atlasSpecies button{padding:6px 3px;font-size:12px}.atlasSpecies b{font-size:11px;padding:2px 3px}.atlasModes button{font-size:12px;padding:5px 8px}#routeMap{gap:10px}#atlasScroll.zoomed{max-height:350px}.atlasArt{min-width:420px}#atlasLabels .landName{display:none}#roamerView .roamerTable select{font-size:13px}.atlasFoot{gap:10px}.mapKey{font-size:12px}.atlasTouch p{font-size:12px}}
+/* Appearance is independent of season and weather. */
+#appearance .stack{gap:13px}
+.themePicker{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--cloud);border-radius:11px;padding:4px}
+.themePicker label{position:relative;cursor:pointer;min-width:0}
+.themePicker input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
+.themePicker span{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;min-height:36px;border-radius:8px}
+.themePicker svg{width:17px;height:17px}
+.themePicker input:checked+span{background:var(--surface,white);box-shadow:0 1px 4px #040f2333;color:var(--teal);font-weight:650}
+.themePicker input:focus-visible+span{outline:2px solid var(--teal);outline-offset:1px}
+.themePicker label:hover span{color:var(--teal)}
+@media(max-width:390px){.themePicker svg{display:none}}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --ink:#f1f5ff;--mut:#bcc8dc;--teal:#91c3ff;
+ --page:color-mix(in srgb,var(--night) 40%,#050911);
+ --surface:color-mix(in srgb,var(--horizon) 30%,#0d1420);
+ --field:color-mix(in srgb,var(--night) 35%,#080e18);
+ --cloud:color-mix(in srgb,var(--teal) 12%,var(--surface));
+ --line:color-mix(in srgb,var(--teal) 24%,var(--surface));
+ --hover:color-mix(in srgb,var(--teal) 19%,var(--surface));
+ background:var(--page)
+}
+:root[data-theme=dark][data-season=spring]{--teal:#ffb2d3;--mut:#d2c3d9}
+:root[data-theme=dark][data-season=summer]{--teal:#76e6c3;--mut:#b9d4d5}
+:root[data-theme=dark][data-season=autumn]{--teal:#ffbd83;--mut:#dbcbcd}
+[data-theme=dark] body{background-color:var(--page);background-image:radial-gradient(#ffffff0d .75px,transparent 1px),linear-gradient(175deg,#ffffff04,transparent 80%)}
+[data-theme=dark] body.wideWeather{background-image:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--horizon) 65%,transparent),transparent 78%),linear-gradient(165deg,#ffffff04,transparent 55%)}
+[data-theme=dark] #pageWeather{opacity:.55}
+[data-theme=dark] #grove{opacity:.55}
+[data-theme=dark] header{background:color-mix(in srgb,var(--surface) 65%,var(--page));box-shadow:none}
+[data-theme=dark] .context>div{border-color:var(--line)}
+[data-theme=dark] :is(.panel,.bar){background:var(--surface);box-shadow:0 3px 0 #0002,0 8px 20px #0001}
+[data-theme=dark] :is(#clockBox,.routeBox){box-shadow:inset 0 0 0 1px #ffffff21,0 3px 0 #0003,0 8px 20px #0002}
+[data-theme=dark] :where(button:not(.ghost,.icon,nav button,.hero button,.atlasModes button)){background:var(--cloud)}
+[data-theme=dark] button:hover{background:var(--hover)}
+[data-theme=dark] :is(input,select){background:var(--field)}
+[data-theme=dark] input::placeholder{color:var(--mut);opacity:.78}
+[data-theme=dark] .primary,[data-theme=dark] .atlasSpecies button[aria-pressed=true]{color:#0e1a2a;background:var(--teal);border-color:var(--teal)}
+[data-theme=dark] .primary:hover{background:color-mix(in srgb,var(--teal) 82%,white)}
+[data-theme=dark] #start.cancel{color:white}
+[data-theme=dark] #timerView .bar.complete #start{background:var(--cloud)}
+[data-theme=dark] #timerView .bar.complete #start:hover{background:var(--hover)}
+[data-theme=dark] .panel .info:not(.warn),[data-theme=dark] .info,[data-theme=dark] .metrics div,
+[data-theme=dark] .pulse,[data-theme=dark] #verifyRoutes span,[data-theme=dark] #routeMatches .routeTarget td{background:var(--cloud);color:var(--ink)}
+[data-theme=dark] .liveTag{background:var(--cloud);color:var(--teal)}
+[data-theme=dark] .amber{color:#ffca89}
+[data-theme=dark] .warn,[data-theme=dark] #routeVerdict.miss{background:#442f25;color:#ffd39d}
+[data-theme=dark] #roamerView #routeVerdict.match{background:#14382f;color:#95f1c8}
+[data-theme=dark] :is(.atlasModes button[aria-pressed=true],#routeMatches th){background:var(--field)}
+[data-theme=dark] .atlasSpecies button[aria-pressed=true] b{background:#0001}
+[data-theme=dark] #atlasScroll{filter:brightness(.84) saturate(.9)}
+[data-theme=dark] :is(dialog,.dialogHead,#toast){background:var(--surface);color:var(--ink)}
+[data-theme=dark] dialog,[data-theme=dark] #toast{border:1px solid var(--line)}
+[data-theme=dark] dialog::backdrop{background:#01040bb8}
+[data-theme=dark] dialog p{color:var(--mut)}
+</style>
+<script id="themeInit">
+// Resolve the preference before first paint, even when browser storage is blocked.
+const systemDark=matchMedia('(prefers-color-scheme: dark)');
+let colorMode='system';
+try{
+ const saved=JSON.parse(localStorage.getItem('seedline1.colorMode'));
+ if(['light','dark','system'].includes(saved))colorMode=saved
+}catch{}
+function applyColorMode(){
+ document.documentElement.dataset.theme=colorMode==='system'?(systemDark.matches?'dark':'light'):colorMode
+}
+applyColorMode();
+systemDark.addEventListener('change',applyColorMode);
+</script></head>
+<body data-tab="timer">
+<canvas id="grove" width="480" height="80" aria-hidden="true" hidden></canvas>
+<canvas id="pageWeather" aria-hidden="true" hidden></canvas>
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" stroke="none" style="stroke:none">
+<path fill="#1d2945" d="M10 1h12v2h4v3h3v4h2v12h-2v4h-3v3h-4v2H10v-2H6v-3H3v-4H1V10h2V6h3V3h4Z"/>
+<path fill="#f25551" d="M11 3h10v2h4v2h2v4h2v3H3v-3h2V7h2V5h4Z"/>
+<path fill="#b52747" d="M25 7h2v4h2v3H19v-2h4v-2h2Z"/>
+<path fill="#fff" d="M3 18h26v3h-2v4h-2v2h-4v2H11v-2H7v-2H5v-4H3ZM8 8h3V6h4v2h-4v3H8Z"/>
+<path fill="#a7bed8" d="M25 18h4v3h-2v4h-2v2h-4v2H11v-2h8v-2h4v-3h2Z"/>
+<path fill="#1d2945" d="M12 10h8v2h2v8h-2v2h-8v-2h-2v-8h2Z"/>
+<path fill="#f6ffff" d="M14 12h4v2h2v4h-2v2h-4v-2h-2v-4h2Z"/><path fill="var(--teal)" d="M14 14h4v4h-4Z"/>
+</svg>Seedline</div>
+<nav aria-label="Tools"><button data-tab="timer" class="active"><i data-i="timer"></i>Timer</button><button data-tab="record" title="Chatot · R to record"><i data-i="wave"></i>Chatot</button><button data-tab="roamer" title="Roamers · V"><i data-i="route"></i>Roamers</button><button data-tab="phone" title="Phone calls · C"><i data-i="phone"></i>Calls</button><button data-tab="history"><i data-i="history"></i>Attempts</button></nav>
+<div class="row tools"><button id="seasonBtn" aria-label="Season settings"></button><button class="icon" id="sound" aria-label="Sound settings" title="Sound settings"><i data-i="volume"></i></button><button class="icon" id="guide" aria-label="Guide" title="Guide"><i data-i="help"></i></button></div>
+</div></header>
+<main class="wrap">
+<div class="row split overview"><div><h1 id="title">Gen 4 timer</h1><p class="sub" id="subtitle">HeartGold &amp; SoulSilver</p></div>
+<div class="row context">
+<div><span>Target seed</span><b id="seed"></b></div><div><span>Target advance</span><b id="goalLabel"></b></div><div><span>Set clock to</span><b class="green" id="setTime"></b></div>
+<button id="edit" title="Edit hunt" aria-label="Edit hunt" class="icon"><i data-i="edit"></i></button>
+</div></div>
+<div class="grid" id="dashboard">
+<section class="stack" id="timerView">
+<div class="hero" id="clockBox">
+
+<div class="row split herohead"><div class="row stage"><span class="num" id="stage">1 / 2</span><strong id="task">Launch game</strong></div><div class="row" style="gap:6px"><button id="practice" title="Preview countdown"><i data-i="play"></i>Practice</button><button id="focus" title="Toggle focus view" aria-label="Toggle focus view"><i data-i="focus"></i></button></div></div>
+<div class="readout"><div id="digits">00<span>.</span><i>000</i></div><div class="count"><div class="eyebrow" id="beatLabel">Beep</div><div id="beat">–</div></div></div>
+<div id="rail"></div><div id="cueText"></div><div class="land" aria-hidden="true"><canvas id="scene" width="432" height="84"></canvas><canvas id="weather" class="weather" width="432" height="122"></canvas></div>
+</div>
+<div class="panel bar" id="timerControls">
+<div id="verifyAttempt" hidden aria-live="polite">
+<div><h2>Verify this attempt</h2><p class="small" id="verifyInstruction"></p></div>
+<div id="verifyRoutes" aria-label="Expected roamer routes" hidden></div>
+<div class="verifyChoices"><button id="verifyRoamers" class="big" title="Check roamer routes (V)"><i data-i="route"></i><span id="verifyRoamerLabel">Roamers</span><kbd>V</kbd></button><button id="verifyChatot" class="big" title="Record Chatot (R)"><i data-i="mic"></i>Chatot <kbd>R</kbd></button><button id="verifyPhone" class="big" title="Phone calls (C)"><i data-i="phone"></i>Calls <kbd>C</kbd></button></div>
+</div>
+<div class="row split controls"><button class="big" id="helper"><i data-i="pulse"></i>Start 3DS Helper</button><button class="primary big flex" id="start"><i data-i="play"></i>Start timer <kbd>Space</kbd></button></div>
+<div class="row helperline" id="helperRow"><label class="inline">3DS offset<select id="offset" data-config></select></label></div>
+<div id="helperStats"><div class="pulse" hidden><i id="tick"></i></div><p class="small" id="hint"></p></div>
+</div>
+</section>
+<section id="recordView" hidden class="stack">
+<div class="hero routeBox">
+<div class="row split"><div><div class="eyebrow" id="listening">Microphone off</div><h2 id="cryCount">0 cries</h2><p class="small" id="clipCount" hidden></p></div><div class="mono" id="elapsed">00:00</div></div>
+<canvas id="monitor" width="1400" height="236"></canvas>
+<div class="row"><button id="record" class="big flex" title="Start or stop recording (R)" style="min-height:50px"><i data-i="mic"></i>Record</button><button id="import"><i data-i="file"></i>Open audio</button><input type="file" hidden id="clip" accept="audio/*,.m4a,.wav,.mp3,.aac,.webm"></div>
+<label class="check"><input id="auto" type="checkbox" data-config>Live seed and advance analysis</label>
+<div id="saveRow" class="row split" hidden style="margin-top:14px"><span class="small">Last mic clip · in memory only</span><button id="saveWav" type="button">Save WAV</button></div><div class="land" aria-hidden="true"><canvas id="micScene" width="432" height="84"></canvas><canvas id="micWeather" class="weather" width="432" height="122"></canvas></div>
+</div>
+<div class="panel result" id="result" aria-live="polite"></div>
+<details class="panel compactDetails" id="details" hidden><summary>Pitch check <small id="error"></small></summary><div id="pitchList" class="advancedBody"></div></details>
+</section>
+<section id="phoneView" hidden class="stack">
+<div class="panel stack phonePanel">
+<div class="row split wraprow"><h2>Pokégear calls</h2><div class="atlasModes" role="group" aria-label="Caller"><button data-caller="irwin" aria-pressed="true">Irwin</button><button data-caller="elm" aria-pressed="false">Elm</button></div></div>
+<p class="small" id="phoneCallerHint"></p>
+<button id="phoneFromChatot" hidden>Continue from your last Chatot advance</button>
+<div class="phoneResponses" role="group" aria-label="Enter the response from the game">
+<button data-response="E"><b>E</b><span id="phoneE"></span></button>
+<button data-response="K"><b>K</b><span id="phoneK"></span></button>
+<button data-response="P"><b>P</b><span id="phoneP"></span></button>
+</div>
+<p class="small">Call in-game, then select the response (or press E, K or P). Each call adds 1 advance.</p>
+<div class="row split wraprow rule"><div><h3 id="phoneCount">0 calls</h3><div id="phoneSequence" aria-label="Entered responses"></div></div><button id="phoneUndo" class="ghost" title="Correct an input mistake; this does not undo a game call" disabled>Undo entry</button></div>
+</div>
+<div class="panel result stack phonePanel" id="phoneResult" aria-live="polite"></div>
+</section>
+<aside class="stack">
+<div class="panel stack phonePanel" id="phoneOptions" hidden>
+<div class="row split"><h2>Search</h2><button id="phoneRoamers" class="ghost">Roamers</button></div>
+<p class="small" id="phoneRoamerHint"></p>
+<details class="compactDetails" id="phoneAdvanced"><summary>Advanced <span class="small" id="phoneSearchSummary"></span></summary><div class="stack advancedBody">
+<div class="fields"><label>Delay ±<input id="phoneDelay" type="number" min="0" max="500"></label><label>Seconds ±<input id="phoneSeconds" type="number" min="0" max="10"></label></div>
+<label class="check"><input type="checkbox" id="phoneParity">Same delay parity only</label>
+<label>Extra advances before first call<input id="phoneOffset" type="number" min="0" max="1000" value="0"></label>
+<p class="small" id="phoneOffsetNote">Leave extra advances at 0 if you called immediately after loading. Roamer advances (including rerolls) are included automatically. Unexpected NPC movement breaks a consecutive sequence.</p>
+</div></details>
+</div>
+<div class="panel" id="timerOptions">
+<div class="row split settingshead"><h2>Timer settings</h2><button class="ghost" id="setup"><i data-i="sliders"></i>Setup</button></div>
+<details class="compactDetails" id="timerAdvanced" open><summary>Timing &amp; cues <span class="small" id="timingSummary"></span></summary><div class="advancedBody">
+<div class="fields">
+<label>Target delay<input id="delay" type="number" min="1" max="65000" data-config></label>
+<label>Timer seconds<input id="second" type="number" min="0" max="59" step="0.001" data-config></label>
+<label>Calibrated delay<input id="cd" type="number" min="-5000" max="30000" step="0.001" data-config></label>
+<label>Calibrated seconds<input id="cs" type="number" min="0" max="180" step="0.001" data-config></label>
+<label>Min time (ms)<input id="min" type="number" min="0" max="300000" data-config></label>
+<label>Beeps<select id="beeps" data-config></select></label>
+</div>
+<div class="rule stack" style="gap:10px">
+<div class="row split small"><span>1 · Launch game</span><b class="mono" id="a"></b></div>
+<div class="row split small"><span>2 · Press Continue</span><b class="mono" id="b"></b></div>
+<div class="row split info"><span>Minutes before target</span><strong class="mono" id="before"></strong></div>
+</div>
+</div></details>
+</div>
+<div class="panel"><div class="row split"><h2>Calibration</h2><button id="undo" class="ghost" hidden>Undo</button></div>
+<label for="delayHit" style="display:block;margin:12px 0 5px">Delay hit</label>
+<div class="row" style="gap:8px"><input type="number" id="delayHit" placeholder="Actual delay" min="1" max="65535" step="any"><button id="apply">Calibrate</button></div>
+<p class="small" id="calPrompt" style="margin-top:10px"></p></div>
+</aside></div>
+<section class="stack" hidden id="roamerView">
+<div class="panel stack" id="routeMap">
+<div class="row split">
+<h2 id="atlasName">Johto</h2>
+<div class="atlasModes" role="group" aria-label="Edit routes"><button data-map-mode="Saved">Saved routes</button><button data-map-mode="Hit">Route hits</button></div>
+</div>
+<div class="atlasSpecies" role="group" aria-label="Choose a roamer">
+<button data-map-key="r">Raikou <b>—</b></button><button data-map-key="e">Entei <b>—</b></button><button data-map-key="l">Latias / Latios <b>—</b></button>
+</div>
+<div class="atlasTouch"><p class="small" id="mapPrompt"></p><button id="mapZoom" class="ghost" aria-pressed="false">Zoom in</button></div>
+<div id="atlasScroll"><div class="atlasArt">
+<canvas id="routeCanvas" width="480" height="300" aria-hidden="true"></canvas>
+<div id="atlasLabels" aria-hidden="true"></div>
+<div id="atlasNumbers" role="group" aria-label="Select route" aria-describedby="mapPrompt"></div>
+</div></div>
+<div class="row atlasFoot"><span class="mapKey" aria-live="polite"><i aria-hidden="true"></i><span id="mapSelectedText"></span></span><span class="mapKey" id="mapTargetKey"><i aria-hidden="true"></i><span id="mapTargetText"></span></span><button id="mapClear" class="ghost">Clear hit</button></div>
+</div>
+<div class="panel stack roamerSettings">
+<h2>Roamer routes</h2>
+<div class="roamerTable"><table><thead><tr><th>Roamer</th><th>Saved route</th><th>Target route</th><th>Route hit</th></tr></thead><tbody id="routeRows"></tbody></table></div>
+<div class="row split info"><span>Target initial advances</span><strong class="mono" id="routeAdvance">—</strong></div>
+<div id="routeVerdict" class="info" role="status" hidden><strong id="routeVerdictTitle"></strong><span id="routeVerdictText"></span></div>
+<div id="routeNext"><button id="routeRetry"><i data-i="timer"></i>Back to timer</button><button class="primary" id="routeChatot"><i data-i="mic"></i>Verify with Chatot</button><button id="routePhone"><i data-i="phone"></i>Phone calls</button></div>
+<details class="compactDetails" id="routeAdvanced"><summary>Route &amp; search settings</summary><div class="stack advancedBody">
+<div class="roamerActions"><button class="ghost" id="resetRoutes">Clear route hits</button><button id="saveRoutes" title="Only use after saving again with the observed route locations">Use hits as saved routes</button></div>
+<p class="small">Update saved routes only after saving again. Check hits before changing areas.</p>
+<div class="fields"><label>Delay ±<input id="routeDelay" type="number" min="0" max="500" value="50"></label><label>Seconds ±<input id="routeSeconds" type="number" min="0" max="10" value="2"></label></div>
+<label class="check"><input type="checkbox" id="routeParity">Same delay parity only</label>
+<p class="small">Searches within the target minute. Expand the range if there are no matches.</p>
+</div></details>
+</div>
+<div class="panel roamerResults">
+<h2 id="routeHeading">Possible seeds</h2><p class="sub" id="routeStatus" role="status"></p>
+<div id="routeMatches" class="rule" hidden></div>
+<div class="roamerActions" id="routeUniqueActions" hidden style="margin-top:12px"><button id="routeCalibrate">Use matched delay</button></div>
+</div>
+</section>
+<section class="panel" hidden id="historyView"><div class="row split settingshead"><h2>Verified attempts</h2><button class="ghost" id="clear">Clear history</button></div><div id="history"></div></section>
+<footer><span id="local">Audio stays on this device · v2.6</span><span id="foot"></span></footer>
+</main>
+<dialog id="appearance" aria-labelledby="seasonTitle"><div class="row split dialogHead"><h2 id="seasonTitle">Appearance</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
+<div class="stack">
+<div class="themePicker" role="radiogroup" aria-label="Theme">
+<label><input type="radio" name="colorMode" value="light"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Light</span></label>
+<label><input type="radio" name="colorMode" value="dark"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>Dark</span></label>
+<label><input type="radio" name="colorMode" value="system"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-5 0h10"/></svg>System</span></label>
+</div>
+<div id="choices" role="group" aria-label="Season"></div><label class="inline">Weather<select id="weatherMode"><option value="page">Whole page</option><option value="scene">Scene only</option><option value="off">Off</option></select></label><p id="seasonHint"></p></div></dialog>
+<dialog id="config" aria-labelledby="configTitle"><div class="row split dialogHead"><h2 id="configTitle">Hunt setup</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
+<form id="hunt" class="stack">
+<div><label for="pasteSeed">Gen 4 seed (optional)</label>
+<div class="row" style="gap:8px"><input type="text" id="pasteSeed" maxlength="10" placeholder="8 hex digits" spellcheck="false" style="font-family:var(--mono);margin:0;text-transform:uppercase"><button type="button" id="solve">Find time</button></div>
+<div class="fine" id="solveMsg">Uses the selected year and in-game second.</div></div>
+<div class="fields">
+<label>Console<select id="console"><option>3DS</option><option>DS</option><option>DS Lite</option><option>DSi</option></select></label>
+<label>Encounter<select id="method"><option value="K">Method K · Static</option><option value="KW">Method K · Wild (Land)</option><option value="1">Method 1 · Gift</option></select></label>
+<label>Game date<input id="date" type="date" min="2000-01-01" max="2099-12-31" required></label>
+<label>Target time<input id="clock" type="time" required></label>
+<label>Target delay<input id="huntDelay" type="number" min="1" max="65000" required></label>
+<label>Timer seconds<input id="huntSecond" type="number" min="0" max="59" step="0.001" required></label>
+<label>In-game second<input id="actual" type="number" min="0" max="59" required></label>
+<label>Target advance<input id="goal" type="number" min="0" max="1000000" required></label>
+<label>Trainer ID<input id="tid" type="number" min="0" max="65535" placeholder="Optional"></label>
+<label>Secret ID<input id="sid" type="number" min="0" max="65535" placeholder="Optional"></label>
+</div>
+<div id="wildSettings" class="stack" hidden>
+<div class="fields">
+<label>Synchronize nature<select id="wildLead"><option value="none">No lead effect</option></select></label>
+<label>Sweet Scent offset<select id="wildOffset"><option value="0">0 advances</option><option value="1">1 advance</option><option value="2">2 advances</option></select></label>
+</div>
+<label>Encounter slots (optional)<input id="wildSlots" type="text" placeholder="e.g. 0, 1, 4" maxlength="40" spellcheck="false"></label>
+<div class="fine">Use PokeFinder's 0–11 land slots for your location and time. Leave blank for any slot.</div>
+<div class="fine">Target advance is the encounter advance. Seedline subtracts the Sweet Scent offset when counting cries. Adjust after a test encounter.</div>
+<div class="info" id="wildPreview"></div>
+</div>
+<div class="fine" id="methodHint">Both IDs enable nearby shiny checks for the selected encounter.</div>
+<div class="info" id="preview"></div>
+<p>The in-game second sets the seed. Adjust timer seconds for console timing.</p>
+<div class="row"><button type="button" id="reset">Restore defaults</button><button class="primary flex">Save hunt</button></div>
+</form></dialog>
+<dialog id="volumeBox"><div class="row split"><h2>Sound</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div><div class="stack"><label>Beep volume <output id="vol"></output><input type="range" id="volume" min="0" max="100" data-config></label><button id="testTone">Test final beep</button><p>Bluetooth can delay beeps. Use speakers or wired headphones.</p></div></dialog>
+<dialog id="help" aria-labelledby="guideTitle"><div class="row split dialogHead"><h2 id="guideTitle">Quick guide</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
+<div class="stack">
+<section><h3>1 · Set the clock</h3><p id="guideDate"></p></section>
+<section><h3>2 · Act on the last beep</h3><p>Launch the game on stage 1’s last beep. Press Continue on stage 2’s last beep. Esc cancels. After Continue, press V to check active roamers before changing areas, R to record Chatot, or C for Pokégear calls.</p></section>
+<section><h3>3 · Check the seed</h3><p>Open the Pokémon menu immediately. Press <kbd>R</kbd>, wait for “Listening”, then switch Chatot summaries 8 times. Live analysis checks after 8 cries. Press <kbd>R</kbd> again to confirm and stay in the menu.</p></section>
+<div class="extras">
+<details><summary>Roamer verification</summary><p>Choose Saved routes, select a roamer and tap its road or route number. After Continue, choose Route hits and enter the routes shown on your Pokégear. Use Zoom in for a closer view. The target predictions include RNG calls used to relocate roamers, including rerolls. Several seeds may share the same routes. Use Chatot to confirm the exact seed and current advance.</p><p class="small"><a href="https://www.smogon.com/ingame/rng/dpphgss_rng_part2" target="_blank" rel="noopener noreferrer">Roamer verification guide</a> · <a href="https://milk4724.hatenablog.com/entry/20260131/00000000" target="_blank" rel="noopener noreferrer">Route calculation reference</a></p></details>
+<details><summary>Irwin &amp; Elm phone calls</summary><p>Register Juggler Irwin on Route 35. After Continue, check any active roamers and call Irwin without moving around. Enter each response (E, K or P). Calls uses the same RNG sequence for Elm, but Elm requires showing him a hatched Togepi, visiting Kanto and having Pokérus registered at a Pokémon Center.</p><p>Irwin is unavailable for verification during the Goldenrod Radio Tower takeover. Phone calls are not available in every area. An identified seed is unique only within your search range; each call consumes one advance.</p><p class="small"><a href="https://www.pokemonrng.com/hgss-save-preparation/" target="_blank" rel="noopener noreferrer">Phone call prerequisites</a> · <a href="https://www.smogon.com/ingame/rng/dpphgss_rng_part2" target="_blank" rel="noopener noreferrer">Verification guide</a></p></details>
+<details><summary>Chatot setup &amp; missed cries</summary>
+<p>Use Chatter to record the <a href="https://www.pokemonrng.com/chatot-pitch-finder/" rel="noopener noreferrer" target="_blank">Low reference sound</a> on both Chatot. Keep the console near the mic and space cries about 0.6 seconds apart.</p>
+<p>For a recovered match, check the switch count. Inferred cries are sequence estimates. An ending match uses the last consecutive cries when earlier readings are unclear. Confirm the last cry was captured. Continue recording to verify later advances on the same seed. A nearby shiny is tracked for this attempt. After restarting the game, select New attempt to return to the timer, or New Chatot check to stay on this screen (for example, when using an external timer).</p></details>
+<details><summary>Wild encounters</summary><p>For land encounters in HGSS, choose Method K · Wild (Land). Select your lead's Synchronize nature or No lead effect. Enter your target encounter advance and test the Sweet Scent offset. Set encounter slots using PokeFinder for the area and time; Seedline predicts slot, IVs, nature and shininess, not the species. No fishing, surfing, special encounters or other lead effects are modeled.</p></details>
+<details><summary>3DS Helper &amp; calibration</summary><p>Start the helper and hold OK on the 3DS. On a tick, release OK and press Space together. If you miss the 100 ms window, try the next tick.</p>
+<p>A verified match fills Delay hit. If you keep missing in the same direction, review the adjustment and select Calibrate.</p></details>
+</div></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+// Calibrated for Chatter recorded from the Low reference tone.
+const RATE=12000, N=4096, HOP=300, WIDTH=1440;
+const ratios=[1,11/9,29/9,31/9], origin=899.87304873, span=225.329283;
+const hann=Float64Array.from({length:WIDTH},(_,i)=>.5-.5*Math.cos(i*2*Math.PI/(WIDTH-1)));
+const cos=Float64Array.from({length:N/2},(_,i)=>Math.cos(2*Math.PI*i/N));
+const sin=Float64Array.from(cos,(_,i)=>-Math.sin(2*Math.PI*i/N));
+const rev=Uint16Array.from({length:N},(_,i)=>{let x=0;for(let j=N;j>1;j>>=1){x=x*2+(i&1);i>>=1}return x});
+const re=new Float64Array(N),im=new Float64Array(N),db=new Float64Array(1450);
+function spectrum(pcm,start,win=hann){
+ re.fill(0);im.fill(0);
+ for(let i=0;i<win.length;i++)re[rev[i]]=pcm[start+i]*win[i];
+ for(let h=1;h<N;h*=2){
+  const stride=N/(2*h);
+  for(let b=0;b<N;b+=2*h)for(let j=b,k=0;j<b+h;j++,k+=stride){
+   let l=j+h, a=re[l]*cos[k]-im[l]*sin[k],c=im[l]*cos[k]+re[l]*sin[k];
+   re[l]=re[j]-a; im[l]=im[j]-c;re[j]+=a;im[j]+=c;
+  }
+ }
+ for(let i=260;i<1450;i++)db[i]=10*Math.log10(1e-13+re[i]*re[i]+im[i]*im[i]);
+}
+function floorDb(a,b){
+ let bins=new Int16Array(161);
+ for(let j=a;j<b;j++)bins[Math.max(0,Math.min(160,120+Math.round(db[j])))]++;
+ let m=(b-a)/2;
+ for(let j=0;j<161;j++)if((m-=bins[j])<=0)return j-120;
+ return 40
+}
+function frame(x,i){
+ spectrum(x,i);
+ const bg=[floorDb(270,410),floorDb(350,500),floorDb(950,1270),floorDb(1020,1400)];
+ let s=0,f=0;
+ for(let k=895;k<=1130;k++){
+  let v=0;for(let j=0;j<4;j++)v+=Math.min(36,Math.max(-4,db[Math.round(k*ratios[j]*N/RATE)]-bg[j]));
+  if(v>s){s=v;f=k}
+ }
+ let sum=0,w=0;
+ for(let j=0;j<4;j++){
+  let k=Math.round(f*ratios[j]*N/RATE);
+  if(db[k-1]>db[k])k--;else if(db[k+1]>db[k])k++;
+  const u=db[k-1],v=db[k],z=db[k+1];
+  if(v>u&&v>z&&v>bg[j]+8){
+   const r=ratios[j],a=(k+.5*(u-z)/(u-2*v+z))*RATE/N/r;
+   if(Math.abs(a-f)<3){sum+=a*r*r;w+=r*r}
+  }
+ }
+ const freq=w?sum/w:f;
+ const levels=ratios.map((q,j)=>db[Math.round(freq*q*N/RATE)]-bg[j]);
+ return {t:(i+WIDTH/2)/RATE,f:freq,s:s/4,levels};
+}
+const median=a=>{a.sort((x,y)=>x-y);let k=a.length>>1;return a.length%2?a[k]:(a[k]+a[k-1])/2};
+function group(frames){
+ let groups=[];
+ for(let v of frames){
+  if(v.s<14.7)continue;
+  let g=groups.slice(-1)[0];
+  if(g&&v.t-g.last<=.155&&Math.abs(v.f-g.f)<3.5){
+   g.items.push(v);g.last=v.t;g.f+=(v.f-g.f)/g.items.length;
+  }else groups.push({items:[v],last:v.t,f:v.f});
+ }
+ return groups.filter(g=>g.items.length>=4&&Math.max(...g.items.map(x=>x.s))>16.5)
+ .filter(g=>{let bands=ratios.map((_,j)=>median(g.items.map(v=>v.levels[j])));
+  return Math.min(bands[0],bands[1])>=11 && Math.max(bands[2],bands[3])>=7;
+ })
+ .map(g=>({t:g.items[0].t,end:g.last,f:median(g.items.map(x=>x.f)),strength:median(g.items.map(x=>x.s)),n:g.items.length}));
+}
+// Longer windows isolate stationary tones when the mic attenuates one band.
+// Independently locate spectral peaks. No expected seed or pitch enters this step.
+const LONG=2640, longWindow=Float64Array.from({length:LONG},(_,i)=>.5-.5*Math.cos(i*2*Math.PI/(LONG-1)));
+function quietFrame(x,start){
+ spectrum(x,start,longWindow);
+ const noise=[floorDb(270,410),floorDb(350,500),floorDb(950,1270),floorDb(1020,1400)];
+ const t=(start+LONG/2)/RATE;
+ let best=null;
+ // Search for a triplet from the four bands, including one high partial.
+ const peaks=ratios.map((q,j)=>{
+  let list=[];
+  for(let k=Math.floor(895*q*N/RATE);k<=Math.ceil(1130*q*N/RATE);k++){
+   let v=db[k],l=db[k-1],r=db[k+1],sn=v-noise[j];
+   if(v< -74||sn<6||v<=l||v<=r)continue;
+   const f=(k+.5*(l-r)/(l-2*v+r))*RATE/N/q;
+   list.push({f,sn:Math.min(sn,36),j})
+  }
+  return list
+ });
+ for(let band=2;band<4;band++)for(let peak of peaks[band]){
+  let hits=[],weighted=0,total=0;
+  for(let j=0;j<4;j++){
+   let v=peaks[j].find(a=>Math.abs(a.f-peak.f)<(j<2?1.85:.88));
+   if(!v)continue;
+   let w=ratios[j]**2*v.sn;
+   hits.push(v.sn);weighted+=w*v.f;total+=w
+  }
+  if(hits.length<3)continue;
+  hits.sort((a,b)=>b-a);
+  const score=(hits[0]+hits[1]+hits[2])/3;
+  if(hits[1]<10||score<11)continue;
+  if(!best||score>best.s)best={f:weighted/total,t,s:score}
+ }
+ return best
+}
+function quietGroups(frames){
+ let tracks=[];
+ for(const v of frames){
+  if(!v)continue;
+  let g=tracks.at(-1);
+  if(!g||v.t-g.end>.1251||Math.abs(g.f-v.f)>1.45){
+    g={t:v.t,end:v.t,f:v.f,pts:[]};tracks.push(g)
+  }
+  g.pts.push(v);g.f+=(v.f-g.f)/g.pts.length;g.end=v.t
+ }
+ return tracks.filter(g=>g.pts.length>=5&&g.end-g.t>=.19&&median(g.pts.map(v=>v.s))>=12)
+ .map(g=>({t:g.t,end:g.end,f:median(g.pts.map(v=>v.f)),strength:median(g.pts.map(v=>v.s)),n:g.pts.length,soft:true}))
+}
+function combine(primary,secondary){
+ // Reject a tiny trailing fragment next to a much longer, louder sound.
+ let result=primary.filter(v=>v.n>6||!primary.some(q=>q!==v&&q.n>=2*v.n&&
+  q.strength>v.strength+3&&Math.max(q.t-v.end,v.t-q.end)<.16));
+ for(let v of secondary){
+  if(result.some(q=>Math.max(v.t-q.end,q.t-v.end)<.19))continue;
+  result.push(v)
+ }
+ return result.sort((a,b)=>a.t-b.t)
+}
+function readFrames(rec){
+ rec.longFrames??=[];rec.longCursor??=0;
+ while(rec.cursor+WIDTH<=rec.used){rec.frames.push(frame(rec.pcm,rec.cursor));rec.cursor+=HOP}
+ while(rec.longCursor+LONG<=rec.used){rec.longFrames.push(quietFrame(rec.pcm,rec.longCursor));rec.longCursor+=2*HOP}
+}
+function detected(rec){
+ const primary=group(rec.frames),secondary=quietGroups(rec.longFrames||[]);
+ const merged=combine(primary,secondary);
+ Object.defineProperties(merged,{primary:{value:primary},secondary:{value:secondary}});
+ return merged
+}
+// Suppress audio above the analysis Nyquist limit before reducing the rate.
+// Precompute fractional-phase sinc kernels once per sample rate.
+const kernelCache=new Map();
+function conversion(sr){
+ if(kernelCache.has(sr))return kernelCache.get(sr);
+ const radius=Math.ceil(sr/1800),cut=Math.min(.46,5000/sr);
+ const table=Array.from({length:129},(_,phase)=>{
+  let sum=0,kernel=new Float32Array(2*radius+1);
+  for(let j=-radius;j<=radius;j++){
+   let t=j-phase/128,p=Math.PI*t/radius;
+   const weight=Math.abs(t)>radius?0:.42+.5*Math.cos(p)+.08*Math.cos(2*p);
+   let coeff=weight*(t?Math.sin(2*Math.PI*cut*t)/(Math.PI*t):2*cut);
+   kernel[j+radius]=coeff;sum+=coeff
+  }
+  return kernel.map(v=>v/sum)
+ });
+ const params={table,radius,step:sr/RATE};kernelCache.set(sr,params);return params
+}
+function downsample(rec,finished=false){
+ const {table,radius,step}=conversion(rec.sr);
+ const until=Math.min(rec.pcm.length,Math.floor((rec.n-(finished?0:radius+1))/step));
+ for(let i=rec.used;i<until;i++){
+  const pos=i*step,center=Math.floor(pos),k=table[Math.round((pos-center)*128)],offset=center-radius;
+  let acc=0;
+  const lim=Math.min(k.length,rec.n-offset);
+  for(let j=Math.max(0,-offset);j<lim;j++)acc+=rec.raw[offset+j]*k[j];
+  rec.pcm[i]=acc
+ }
+ rec.used=Math.max(rec.used,until)
+}
+function resample(x,sr){
+ const rec={raw:x,n:x.length,sr,pcm:new Float32Array(Math.floor(x.length*RATE/sr)),used:0};
+ downsample(rec,true);return rec.pcm
+}
+function scan(x,sr){
+ const pcm=resample(x,sr),rec={pcm,frames:[],cursor:0,used:pcm.length};
+ readFrames(rec);return detected(rec);
+}
+const next=s=>(Math.imul(s,0x41c64e6d)+0x6073)>>>0;
+const hz=s=>origin+span*((s>>>16)&8191)/8192;
+const hex=s=>(s>>>0).toString(16).toUpperCase().padStart(8,'0');
+function match(cries,target,lo=0,hi=80,locked=false){
+ const x=cries.map(v=>v.f),n=x.length;
+ if(!n)return null;
+ const best=[], sec=locked?0:10, range=locked?0:500;
+ let a=new Float64Array(hi+n+1);
+ for(let t=-sec;t<=sec;t++)for(let d=-range;d<=range;d++){
+  const seed=(target+t*16777216+d)>>>0;
+  let s=seed;
+  for(let i=0;i<hi+n;i++){s=next(s);a[i]=hz(s)}
+  for(let k=lo;k<=hi;k++){
+   let e=0, mx=0;
+   for(let j=0;j<n;j++){
+    let v=Math.abs(x[j]-a[k+j]);e+=v*v;mx=Math.max(v,mx);
+    if(best.length===2&&e>=best[1].e)break;
+   }
+   if(best.length<2||e<best[1].e){
+    best.push({seed,t,d,k,end:k+n,e,mx,rms:Math.sqrt(e/n),expected:Array.from(a.slice(k,k+n))});
+    best.sort((u,v)=>u.e-v.e);best.length=Math.min(2,best.length);
+   }
+  }
+ }
+ const b=best[0];b.gap=(best[1]?.rms??Infinity)-b.rms;
+ b.ok=n>=(locked?3:6)&&b.rms<2.4&&b.mx<4.5&&b.gap>2.5;
+ return b;
+}
+// Search noisy clips only after a strict match fails. Never discard endpoints.
+function checkSequence(cries,target,lo=0,hi=80,locked=false){
+ const strict=match(cries,target,lo,hi,locked), n=cries.length;
+ if(!strict||strict.ok||n<8||n>180)return strict;
+ const candidates=new Map(),a=new Float64Array(hi+n+1),sec=locked?0:10,range=locked?0:500;
+ for(let t=-sec;t<=sec;t++)for(let d=-range;d<=range;d++){
+  const seed=(target+t*16777216+d)>>>0;
+  let state=seed;
+  for(let j=0;j<a.length;j++){state=next(state);a[j]=hz(state)}
+  for(let k=lo;k<=hi;k++){
+   if(Math.abs(a[k]-cries[0].f)>1.8)continue;
+   for(const shift of [0,-1,1]){
+    const end=k+n+shift;
+    if(Math.abs(a[end-1]-cries[n-1].f)>1.8)continue;
+    const limit=shift===0?2:n-1+(shift===1?1:0);
+    for(let cut=1;cut<limit;cut++){
+     let weak=-1,good=0,e=0,mx=0,fail=false;
+     for(let i=0;i<n;i++){
+      if(shift===-1&&i===cut)continue;
+      const j=k+i+(i>=cut?shift:0),err=Math.abs(a[j]-cries[i].f);
+      if(err>1.8){
+       if(weak!==-1||err>12){fail=true;break}
+       weak=i
+      }else{good++;e+=err*err;mx=Math.max(mx,err)}
+     }
+     if(fail||good<7||e>good*.85*.85)continue;
+     const key=seed+'/'+k+'/'+end;
+     const score=e+(weak>=0?4:0);
+     if(candidates.has(key)&&candidates.get(key).score<=score)continue;
+     const mapped=cries.map((v,i)=>shift===-1&&i===cut?null:k+i+1+(i>=cut?shift:0));
+     candidates.set(key,{seed,t,d,k,end,score,rms:Math.sqrt(e/good),mx,ok:true,repair:true,good,weak,shift,cut,mapped,
+       expected:mapped.map(j=>j===null?null:a[j-1])});
+     if(candidates.size>1)return strict
+    }
+   }
+  }
+ }
+ return candidates.size===1?[...candidates.values()][0]:strict
+}
+
+// A clean ending establishes the current RNG position even when earlier
+// audio contains missed cries or false detections. Leave that prefix unmapped.
+function matchSuffix(cries,target,prior=null){
+ const n=cries.length;
+ if(n<10||n>180)return null;
+ const start=n-8,lo=prior?.end??0,hi=lo+80+start+8;
+ const anchor=match(cries.slice(start),prior?.seed??target,lo,hi,!!prior);
+ // Stricter than an ordinary match because the prefix was inconclusive.
+ if(!anchor?.ok||anchor.rms>.85||anchor.mx>1.8||anchor.gap<3)return null;
+ const expected=[];
+ let state=anchor.seed;
+ for(let j=0;j<anchor.end;j++){state=next(state);expected.push(hz(state))}
+ let first=start,k=anchor.k;
+ while(first>0&&k>lo&&Math.abs(cries[first-1].f-expected[k-1])<=1.8){first--;k--}
+ let e=0,mx=0;
+ const mapped=cries.map((v,i)=>{
+  if(i<first)return null;
+  const advance=k+i-first+1,err=Math.abs(v.f-expected[advance-1]);
+  e+=err*err;mx=Math.max(mx,err);
+  return advance
+ });
+ return {...anchor,k,e,mx,rms:Math.sqrt(e/(n-first)),suffix:true,suffixStart:first,
+  mapped,expected:mapped.map(j=>j===null?null:expected[j-1])}
+}
+
+// Locked searches express offsets relative to the confirmed seed. Convert
+// back to the original timer target, including any carry across seed bytes.
+function relativeOffsets(seed,target){
+ const delta=(seed-target)|0,d=(delta<<8)>>8;
+ return {d,t:(delta-d)/16777216}
+}
+
+// Use identical matching rules for live previews and completed clips.
+function analyzeCries(cries,target,prior=null){
+ const fit=r=>r.length&&r.length<=180
+  ?prior?checkSequence(r,prior.seed,prior.end,prior.end+80,true):checkSequence(r,target)
+  :null;
+ let m=fit(cries);
+ if(!m?.ok&&cries.length<=180&&cries.primary?.length&&cries.some(v=>v.soft)
+    &&cries[0]===cries.primary[0]&&cries.at(-1)===cries.primary.at(-1)){
+  const original=fit(cries.primary);
+  if(original?.ok){cries=cries.primary;cries.discarded=true;m=original}
+ }
+ if(!m?.ok){const suffix=matchSuffix(cries,target,prior);if(suffix)m=suffix}
+ if(m)Object.assign(m,relativeOffsets(m.seed,target));
+ return {cries,m}
+}
+// Only send completed cries to the matcher. The current cry can still change.
+function settledCries(cries,seconds){
+ const firstOpen=cries.findIndex(v=>seconds-v.end<.23);
+ const out=cries.slice(0,firstOpen<0?cries.length:firstOpen);
+ if(cries.primary){
+  const primary=cries.primary.filter(v=>seconds-v.end>=.23&&out.length&&v.t<=out.at(-1).end);
+  Object.defineProperty(out,'primary',{value:primary});
+ }
+ return out
+}
+function liveJob(cries,target,prior){
+ // Structured cloning does not preserve shared array metadata reliably.
+ // Retain the same references when serializing primary and merged readings.
+ return {cries:Array.from(cries),primary:cries.primary||null,target,prior:prior?{seed:prior.seed,end:prior.end}:null}
+}
+function runLiveJob(job){
+ if(job.primary)Object.defineProperty(job.cries,'primary',{value:job.primary,configurable:true});
+ return analyzeCries(job.cries,job.target,job.prior)
+}
+function roundEven(x){
+ const a=Math.floor(x);
+ return Math.abs(x-a-.5)<=Number.EPSILON*Math.max(1,Math.abs(x)) ? a+Math.abs(a%2) : Math.round(x)
+}
+const unit=1000/59.8261;
+function durations(p){
+ const wrap=x=>x+60000*Math.max(0,Math.ceil((p.min-x)/60000));
+ const cal=roundEven((p.cd-roundEven(p.cs*1000/unit))*unit),delay=roundEven(p.delay*unit);
+ const first=wrap(wrap(p.second*1000+200+cal)-delay);
+ return [first,delay-cal]
+}
+function adjust(p,hit){
+ const diff=roundEven(hit*unit)-roundEven(p.delay*unit);
+ return +(p.cd+roundEven(diff*(Math.abs(diff)<=167?.75:1)/unit)).toFixed(3)
+}
+const two=x=>('0'+x).slice(-2);
+function schedule(p){
+ const [a,b]=durations(p),before=Math.floor((a+b)/60000);
+ const [y,m,d]=p.date.split('-').map(Number),[h,min]=p.clock.split(':').map(Number);
+ const date=new Date(Date.UTC(y,m-1,d,h,min-before));
+ let seed=((((m*d+min+p.actual)&255)<<24)+(h<<16)+p.delay+y-2000)>>>0;
+ return {a,b,before,seed,date:date.toISOString().slice(0,10),clock:date.toISOString().slice(11,16)}
+}
+function cues(ms,count){return Array.from({length:count},(_,i)=>ms-500*(count-i-1))}
+function hasIds(p){
+ return [p.tid,p.sid].every(id=>Number.isInteger(id)&&id>=0&&id<=65535)
+}
+const natures='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
+// Method K land encounters (grass/buildings/caves), normal or Synchronize lead.
+// Slot rolls use the upper RNG word modulo 100. No encounter-changing effects.
+function landSlot(roll){return [20,40,50,60,70,80,85,90,94,98,99,100].findIndex(n=>roll<n)}
+function parseWildSlots(value){
+ const text=String(value??'').trim();
+ if(!text)return [];
+ if(!/^(?:[0-9]|1[01])(?:\s*,\s*(?:[0-9]|1[01]))*$/.test(text))return null;
+ return [...new Set(text.split(',').map(Number))]
+}
+function wildOffset(p){return [0,1,2].includes(Number(p.wildOffset))?Number(p.wildOffset):1}
+function wildFromState(state,p){
+ let s=state;
+ const rand=()=>{s=next(s);return s>>>16};
+ const slot=landSlot(rand()%100);
+ const lead=natures.indexOf(p.wildLead);
+ const nat=lead>=0&&rand()%2===0?lead:rand()%25;
+ let lo,hi,pid;
+ // As in Method K, reject PID pairs until the rolled nature matches.
+ do{lo=rand();hi=rand();pid=(hi*65536+lo)>>>0}while(pid%25!==nat);
+ const c=rand(),d=rand();
+ return {pid:hex(pid),nature:natures[nat],slot,iv:[c&31,c>>5&31,c>>10&31,d>>5&31,d>>10&31,d&31],
+  shiny:hasIds(p)?(lo^hi^p.tid^p.sid)<8:null}
+}
+function wildAt(seed,advance,p){
+ let s=seed;
+ for(let i=0;i<advance;i++)s=next(s);
+ return wildFromState(s,p)
+}
+function wildSlotMatches(result,p){
+ const slots=parseWildSlots(p.wildSlots);
+ return !!slots&&(!slots.length||slots.includes(result.slot))
+}
+function nearbyWild(seed,advance,p){
+ const offset=wildOffset(p),start=advance+offset;
+ let s=seed;
+ for(let i=0;i<start;i++)s=next(s);
+ for(let i=0;i<=1000;i++,s=next(s)){
+  const r=wildFromState(s,p);
+  if(r.shiny&&wildSlotMatches(r,p))return {...r,k:advance+i,encounterAdvance:start+i};
+ }
+ return null
+}
+function nearby(seed,advance,p){
+ if(!hasIds(p))return null;
+ if(p.method==='KW')return nearbyWild(seed,advance,p);
+ let a=[],s=seed;for(let i=0;i<advance+1500;i++){s=next(s);a.push(s>>>16)}
+ for(let k=advance;k<=advance+1000;k++){
+  let j=k;
+  if(p.method==='K'){
+   j++;while(j+3<a.length&&((a[j+1]*65536+a[j])%25)!==a[k]%25)j+=2;
+  }
+  if(j+3<a.length&&(a[j]^a[j+1]^p.tid^p.sid)<8){
+   const pid=a[j+1]*65536+a[j],c=a[j+2],d=a[j+3];
+   const nature='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ')[pid%25];
+   return {k,pid:hex(pid),nature,iv:[c&31,c>>5&31,c>>10&31,d>>5&31,d>>10&31,d&31]}
+  }
+ }
+ return null
+}
+function localDate(){
+ const d=new Date();
+ return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())
+}
+const initial={console:'DS',delay:600,second:50,cd:500,cs:14,min:14000,offset:0,beeps:6,volume:55,date:localDate(),clock:'12:00',actual:50,goal:20,tid:'',sid:'',method:'K',wildLead:'none',wildSlots:'',wildOffset:1,auto:true,configured:false};
+function loadSettings(saved){
+ // Older versions stored the hunt without a setup flag.
+ return {...initial,configured:!!saved.date,...saved}
+}
+function seedTime(seed,settings){
+ const year=Number(settings.date.slice(0,4)),hour=(seed>>>16)&255,delay=(seed&65535)-(year-2000);
+ if(hour>=24||year<2000||year>2099||delay<1||delay>65000)return null;
+ let answer=null;
+ for(let m=1;m<=12;m++)for(let d=1;d<=new Date(Date.UTC(year,m,0)).getUTCDate();d++){
+  const minute=((seed>>>24)-m*d-settings.actual)&255;
+  if(minute>59)continue;
+  let obj={...settings,date:year+'-'+two(m)+'-'+two(d),clock:two(hour)+':'+two(minute),delay};
+  if(schedule(obj).seed!==seed)continue;
+  if(settings.date===obj.date)return obj;
+  if(!answer)answer=obj
+ }
+ return answer
+}
+// The chosen shiny belongs to this verified boot. Timer settings stay separate.
+function planForMatch(m,p,targetSeed,previous=null){
+ if(previous?.seed===m.seed&&(previous.k!==null||m.end-previous.searchedAt<100))return previous;
+ const wild=p.method==='KW',stop=wild?Math.max(0,p.goal-wildOffset(p)):p.goal;
+ const target=()=>wild?{...wildAt(m.seed,p.goal,p),seed:m.seed,k:stop,kind:'target',encounterAdvance:p.goal}:{seed:m.seed,k:stop,kind:'target'};
+ if(m.seed===targetSeed&&m.end<=stop)return target();
+ const found=nearby(m.seed,m.end,p);
+ if(found)return {...found,seed:m.seed,kind:'nearby'};
+ return m.seed===targetSeed?target():{seed:m.seed,k:null,kind:'none',searchedAt:m.end}
+}
+function remainingFor(plan,end){return plan?.k!=null?plan.k-end:null}
+function advanceLabel(end,plan){return String(end)+(plan?.k!=null?' / '+plan.k:'')}
+function goalTitle(plan,end){
+ const remaining=remainingFor(plan,end);
+ if(remaining===null)return 'Different seed';
+ if(remaining===0)return plan.kind==='nearby'?'Nearby shiny reached · stop switching':'Target reached · stop switching';
+ if(remaining<0)return plan.kind==='nearby'?'Past the nearby shiny':'Past the target';
+ return (plan.kind==='nearby'?'Nearby shiny · ':'')+remaining+' more '+(remaining===1?'cry':'cries')
+}
+
+// HGSS startup location algorithm: Raikou, Entei, then the Eon roamer.
+// The previous saved route is rejected and each reroll consumes another LCG call.
+// Reference: https://milk4724.hatenablog.com/entry/20260131/00000000
+const roamers=[
+ {key:'r',name:'Raikou',routes:[29,30,31,32,33,34,35,36,37,38,39,42,43,44,45,46]},
+ {key:'e',name:'Entei',routes:[29,30,31,32,33,34,35,36,37,38,39,42,43,44,45,46]},
+ {key:'l',name:'Latias / Latios',routes:[...Array.from({length:22},(_,i)=>i+1),24,26,28]}
+];
+function predictRoamers(seed,saved){
+ let s=seed>>>0,advance=0,routes={};
+ for(const {key,routes:allowed} of roamers){
+  if(!allowed.includes(saved[key]))continue;
+  let route;
+  do{
+   s=next(s);advance++;
+   route=allowed[(s>>>16)%allowed.length];
+  }while(route===saved[key]);
+  routes[key]=route;
+ }
+ return {routes,advance};
+}
+function roamerCandidates(target,p,saved,observed,delayRange,secondRange,sameParity=false){
+ const checked=roamers.filter(({key,routes})=>routes.includes(saved[key])&&routes.includes(observed[key]));
+ if(!checked.length)return [];
+ const hits=[];
+ // Like Chatot's seed offsets, search within the selected target minute only.
+ for(let t=-secondRange||0;t<=secondRange;t++){
+  if(p.actual+t<0||p.actual+t>59)continue;
+  for(let d=-delayRange||0;d<=delayRange;d++){
+   const delay=p.delay+d;
+   if(delay<1||delay>65000||(sameParity&&d%2!==0))continue;
+   const seed=(target+t*0x1000000+d)>>>0;
+   const guess=predictRoamers(seed,saved);
+   if(checked.every(({key})=>guess.routes[key]===observed[key]))hits.push({seed,d,t,delay,...guess});
+  }
+ }
+ return hits.sort((a,b)=>(Math.abs(a.t)-Math.abs(b.t))||(Math.abs(a.d)-Math.abs(b.d))||a.t-b.t||a.d-b.d)
+}
+// HGSS Pokégear uses the upper LCRNG word modulo 3: 0=E, 1=K, 2=P.
+function callSequence(seed,advance,count){
+ let state=seed>>>0,out='';
+ for(let j=0;j<advance;j++)state=next(state);
+ for(let j=0;j<count;j++){state=next(state);out+='EKP'[(state>>>16)%3]}
+ return out
+}
+function phoneCandidates(target,p,saved,observed,delayRange,secondRange,sameParity,offset,responses){
+ const checked=roamers.filter(({key,routes})=>routes.includes(saved[key])&&routes.includes(observed[key]));
+ const hits=[];
+ for(let t=-secondRange;t<=secondRange;t++){
+  if(p.actual+t<0||p.actual+t>59)continue;
+  for(let d=-delayRange;d<=delayRange;d++){
+   const delay=p.delay+d;
+   if(delay<1||delay>65000||(sameParity&&d%2!==0))continue;
+   const seed=(target+t*0x1000000+d)>>>0,guess=predictRoamers(seed,saved);
+   if(!checked.every(({key})=>guess.routes[key]===observed[key]))continue;
+   const start=guess.advance+offset;
+   let state=seed,match=true;
+   for(let i=0;i<start;i++)state=next(state);
+   for(const response of responses){state=next(state);if('EKP'[(state>>>16)%3]!==response){match=false;break}}
+   if(match)hits.push({seed,d,t,delay,start,end:start+responses.length,next:'EKP'[(next(state)>>>16)%3]});
+  }
+ }
+ return hits.sort((a,b)=>Math.abs(a.t)-Math.abs(b.t)||Math.abs(a.d)-Math.abs(b.d)||a.t-b.t||a.d-b.d)
+}
+// Original pixel atlas. Points are shared by the road painter and pointer hit tests.
+// Each route has a badge centre and a polyline in map coordinates.
+const routeAtlas={
+ johto:{
+  roads:{
+   29:[367,238,316,238,430,238],
+   30:[316,190,316,238,316,144],
+   31:[280,144,316,144,246,144],
+   32:[246,202,246,144,246,258],
+   33:[209,258,246,258,171,258],
+   34:[133,229,133,191,133,258,171,258],
+   35:[133,162,133,191,133,130],
+   36:[208,130,133,130,222,130,222,144,246,144],
+   37:[174,101,174,130,174,71],
+   38:[122,71,174,71,70,71],
+   39:[70,101,70,71,70,132],
+   42:[246,71,174,71,318,71],
+   43:[318,42,318,71,318,16],
+   44:[374,71,318,71,430,71],
+   45:[430,124,430,71,430,172,399,172],
+   46:[399,204,399,172,399,238]
+  },
+  towns:[[70,132,'Olivine'],[174,71,'Ecruteak',-1],[318,71,'Mahogany'],[430,71,'Blackthorn',-1],[133,191,'Goldenrod'],[246,144,'Violet'],[171,258,'Azalea'],[316,238,'Cherrygrove'],[430,238,'New Bark'],[30,218,'Cianwood']],
+  land:[[242,28,271,78],[243,87,235,72],[187,140,89,133],[319,147,140,105],[251,203,63,67],[424,142,85,117],[50,235,13,7],[16,213,26,29],[10,184,12,15],[8,29,19,22]],
+  water:[[318,16,23,10],[272,183,10,20],[285,196,9,10],[219,169,9,13],[437,27,22,10]],
+  peaks:[[18,39,30],[85,16,30],[133,22,23],[246,43,34],[267,45,24],[359,26,22],[389,41,29],[457,114,27],[387,142,29],[366,162,21],[458,166,32],[232,246,15],[253,254,15]],
+  extra:[[70,132,47,132,47,181,30,181,30,218],[318,16,331,16],[430,238,480,238]],
+  labels:[[280,16,'Lake of Rage'],[247,52,'Mt. Mortar'],[77,226,'Whirl Islands'],[167,235,'Ilex Forest']]
+ },
+ kanto:{
+  roads:{
+   1:[111,187,111,151,111,222],2:[111,105,111,151,111,61],
+   3:[157,61,111,61,199,61],4:[246,61,199,61,301,61],
+   5:[301,92,301,61,301,124],6:[301,155,301,124,301,183],
+   7:[262,124,224,124,301,124],8:[360,124,301,124,420,124],
+   9:[362,61,301,61,420,61],10:[420,92,420,61,420,124],
+   11:[360,183,301,183,420,183],12:[420,158,420,124,420,211],
+   13:[394,211,420,211,365,211],14:[365,230,365,211,365,250],
+   15:[332,250,365,250,301,250],16:[202,124,224,124,177,124],
+   17:[177,188,177,124,177,250],18:[237,250,177,250,301,250],
+   19:[301,275,301,250,301,290,259,290],
+   20:[183,282,259,290,216,290,216,282,111,282],
+   21:[111,252,111,222,111,282],22:[85,151,111,151,57,151],
+   24:[301,30,301,61,301,14],26:[57,211,57,151,57,266,29,266],
+   28:[30,151,57,151,5,151]
+  },
+  towns:[[111,61,'Pewter',-1],[301,61,'Cerulean',-1,29],[111,151,'Viridian',1,26],[111,222,'Pallet',1,29],[111,282,'Cinnabar',-1,-29],[224,124,'Celadon',-1,8],[301,124,'Saffron',1,24],[420,124,'Lavender',1,27],[301,183,'Vermilion'],[301,250,'Fuchsia',-1]],
+  land:[[225,32,264,67],[238,90,242,74],[179,137,168,66],[88,161,61,78],[49,221,31,64],[17,258,25,14],[346,132,105,54],[396,178,62,42],[354,218,54,40],[300,234,55,30],[238,245,77,14],[174,181,20,74],[111,282,19,12],[215,286,15,8]],
+  water:[[310,9,12,9],[377,95,18,8],[248,166,16,11],[65,79,10,11]],
+  peaks:[[6,133,36],[35,126,20],[52,93,24],[175,39,16],[200,48,32],[222,37,21],[443,62,31],[450,88,18],[217,285,11],[113,283,11]],
+  extra:[[301,14,362,14],[57,151,57,93],[29,266,0,266]],
+  labels:[[199,45,'Mt. Moon'],[50,75,'Indigo Plateau'],[40,130,'Mt. Silver'],[218,269,'Seafoam Is.']]
+ }
+};
+function paintAtlas(region){
+ const map=routeAtlas[region],canvas=$('routeCanvas'),g=canvas.getContext('2d');
+ const W=480,H=300;
+ let randState=region==='johto'?31415:27182;
+ const rand=()=>((randState=Math.imul(randState,1664525)+1013904223>>>0)/4294967296);
+ const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+ const ground=new Uint8Array(W*H),pix=g.createImageData(W,H);
+ const distance=(items,x,y)=>{
+  let d=-100;
+  for(const [cx,cy,rx,ry] of items){
+   const a=(x-cx)/rx,b=(y-cy)/ry;
+   d=Math.max(d,(1-Math.sqrt(a*a+b*b))*Math.min(rx,ry))
+  }
+  return d
+ };
+ const colors=['#509ec9','#5faed3','#72c6dd','#97dce1','#d0f1dc','#eedd9e','#b3cf7d','#92c779','#83bf78','#79b770','#6aab70'].map(c=>parseInt(c.slice(1),16));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=y*W+x,dx=2*Math.sin(.21*y+.03*x)+1.1*Math.sin(.47*y),dy=2.5*Math.sin(.16*x)+Math.sin(.42*x+.07*y);
+  const d=Math.min(distance(map.land,x+dx,y+dy),-distance(map.water,x+dx/2,y+dy/2))+.45*Math.sin(x*1.7+y);
+  const h=Math.sin(.045*x+.03*y)+Math.cos(.096*y+.02*x)+.4*Math.sin(.24*x+.12*y)+.2*Math.cos(.4*y);
+  let k=d<-21?0:d<-11?1:d<-5?2:d<-2?3:d<0?4:d<2.5?5:d<5?6:h<-.9?7:h<.3?8:h<1.4?9:10;
+  if(d<-10&&Math.sin(y*.28+x*.04)>.95&&rand()<.7)k++;
+  const v=colors[k];ground[i]=k;
+  pix.data.set([v>>16,v>>8&255,v&255,255],4*i);
+ }
+ g.putImageData(pix,0,0);
+ for(let i=0;i<2500;i++){
+  const x=rand()*W|0,y=rand()*H|0,k=ground[y*W+x];
+  if(k<3&&i%3===0){
+   box(x,y,3+(rand()*6|0),1,'#b7e8ed80');box(x+2,y+1,2,1,'#378bb52e')
+  }else if(k>6){
+   box(x,y,2,1,i%3?'#d0e78d85':'#326f5440');if(i%6===0)box(x+1,y-1,2,1,'#f9e992aa')
+  }
+ }
+ function tree(x,y){
+  box(x-3,y,8,2,'#386a564e');box(x-1,y-1,2,3,'#5f6945');
+  box(x-3,y-4,7,4,'#368160');box(x-2,y-7,5,6,'#398b5c');box(x-1,y-8,3,5,'#398b5c');
+  box(x-2,y-6,4,4,'#59a967');box(x-1,y-7,2,3,'#99cf74');box(x-3,y-4,2,2,'#75bd66')
+ }
+ for(let y=8;y<H;y+=6)for(let x=4;x<W;x+=7){
+  if(ground[y*W+x]>=7&&Math.sin(x*.076+y*.044)+Math.cos(y*.11-x*.027)+rand()*.8>1.22)tree(x+(rand()*4|0),y+(rand()*3|0))
+ }
+ for(const [x,y,h] of map.peaks){
+  for(let a=h;a>=0;a--){
+   const w=Math.ceil(a*.79+Math.sin(a*.8)*.9),t=y-h+a;
+   box(x-w-1,t,w*2+3,1,'#547960');
+   box(x-w,t,w+1,1,a<h*.32?'#fff6d6':'#b6ab77');
+   box(x,t,w+1,1,a<h*.3?'#c1d8c7':'#818c6f');
+   if(a>h*.25&&a<h*.86)box(x-Math.floor(w*.62),t,Math.ceil(w*.22),1,'#d3be84')
+  }
+ }
+ // Draw the complete network in three layers so junctions stay continuous.
+ function trace(points){
+  g.beginPath();g.moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);g.stroke()
+ }
+ g.lineJoin='round';g.lineCap='round';g.setLineDash([3,4]);g.strokeStyle='#f6f1cc';g.lineWidth=2;
+ for(const points of map.extra)trace(points);
+ g.setLineDash([]);
+ for(const [size,color] of [[8,'#3d715e'],[6,'#fffbda'],[3.5,'#e9b564']]){
+  g.lineWidth=size;g.strokeStyle=color;
+  for(const [id,road] of Object.entries(map.roads)){
+   g.strokeStyle=region==='kanto'&&id>=19&&id<=21&&size<4?'#5a9fd1':color;
+   trace(road.slice(2))
+  }
+ }
+ for(const [x,y] of map.towns){
+  box(x-7,y-4,15,11,'#324d55');box(x-6,y-5,13,11,'#fff3cd');
+  box(x-5,y-3,11,8,'#e87557');box(x-5,y+2,11,3,'#bc5346');
+  box(x-4,y-6,9,3,'#324d55');box(x-3,y-5,7,2,'#ffe1ac');
+  box(x-2,y-1,5,4,'#fff1c7');box(x-1,y+1,3,4,'#465f72')
+ }
+}
+function routeAtPoint(map,x,y){
+ let best=10,id=null;
+ for(const [n,road] of Object.entries(map.roads)){
+  for(let j=2;j<road.length-2;j+=2){
+   const ax=road[j],ay=road[j+1],dx=road[j+2]-ax,dy=road[j+3]-ay;
+   const t=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+   const dist=Math.hypot(x-ax-t*dx,y-ay-t*dy);
+   if(dist<best){best=dist;id=+n}
+  }
+ }
+ return id
+}
+let mapKey='r',mapMode='Saved',mapRegion='';
+function chooseMapField(key,mode){
+ mapKey=key;mapMode=mode;renderRouteMap()
+}
+function setMapRoute(n){
+ const species=roamers.find(r=>r.key===mapKey);
+ if(n!==0&&!species.routes.includes(n))return;
+ if(mapMode==='Hit'&&!roamerSaved[mapKey])return;
+ const el=$('route'+mapMode+'_'+mapKey);
+ el.value=String(n);el.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function renderRouteMap(){
+ const active=roamers.filter(({key})=>roamerSaved[key]);
+ if(mapMode==='Hit'&&!roamerSaved[mapKey])mapMode='Saved';
+ const species=roamers.find(r=>r.key===mapKey);
+ const region=mapKey==='l'?'kanto':'johto',map=routeAtlas[region];
+ if(region!==mapRegion){
+  mapRegion=region;
+  paintAtlas(region);
+  set('atlasName',region==='johto'?'Johto':'Kanto');
+  $('atlasNumbers').innerHTML=Object.entries(map.roads).map(([n,[x,y]])=>
+   '<button type="button" class="mapNumber" data-route="'+n+'" style="left:'+x/4.8+'%;top:'+y/3+'%">'+n+'</button>').join('');
+  $('atlasLabels').innerHTML=[...map.towns,...map.labels].map(([x,y,name,side=1,offset=0],i)=>{
+   const town=i<map.towns.length;
+   return '<span class="'+(town?'cityName':'landName')+'" style="left:'+(x+offset)/4.8+'%;top:'+(y+(town?side*14:0))/3+'%">'+name+'</span>'
+  }).join('');
+  $('atlasScroll').scrollLeft=0;$('atlasScroll').scrollTop=0
+ }
+ const values=mapMode==='Saved'?roamerSaved:roamerObserved;
+ const current=values[mapKey],predicted=predictRoamers(timing.seed,roamerSaved).routes[mapKey];
+ for(const b of all('[data-map-mode]')){
+  b.setAttribute('aria-pressed',String(b.dataset.mapMode===mapMode));
+  b.disabled=b.dataset.mapMode==='Hit'&&!active.length
+ }
+ for(const b of all('[data-map-key]')){
+  const key=b.dataset.mapKey;
+  b.setAttribute('aria-pressed',String(key===mapKey));b.disabled=mapMode==='Hit'&&!roamerSaved[key];
+  b.querySelector('b').textContent=values[key]||'—'
+ }
+ for(const b of all('#atlasNumbers button')){
+  const n=+b.dataset.route,isTarget=predicted===n;
+  b.classList.toggle('mapTarget',isTarget);
+  b.setAttribute('aria-pressed',String(n===current));
+  b.setAttribute('aria-label',species.name+' '+(mapMode==='Hit'?'route hit':'saved route')+' '+n+(isTarget?', target route':''));
+  b.title='Route '+n+(isTarget?' · Target for '+species.name:'')
+ }
+ for(const r of roamers)for(const mode of ['Saved','Hit']){
+  $('route'+mode+'_'+r.key).classList.toggle('mapField',r.key===mapKey&&mapMode===mode)
+ }
+ set('mapPrompt',mapMode==='Saved'?'Choose the saved route for '+species.name+'.':'Choose the route for '+species.name+' after Continue.');
+ set('mapClear',mapMode==='Saved'?'Not roaming':'Clear hit');$('mapClear').disabled=!current;
+ $('mapTargetKey').hidden=!predicted;
+ set('mapTargetText',predicted?'Target '+predicted:'');
+ set('mapSelectedText',current?(mapMode==='Saved'?'Saved ':'Hit ')+current:'No route selected')
+}
+function prepareRouteHits(){
+ const saved=roamers.find(r=>roamerSaved[r.key]);
+ if(!saved)return;
+ if(!roamerSaved[mapKey])mapKey=saved.key;
+ mapMode='Hit'
+}
+function initAtlas(){
+ prepareRouteHits();
+ for(const b of all('[data-map-mode]'))b.onclick=()=>{
+  if(b.dataset.mapMode==='Hit'&&!roamerSaved[mapKey])mapKey=roamers.find(r=>roamerSaved[r.key]).key;
+  chooseMapField(mapKey,b.dataset.mapMode)
+ };
+ for(const b of all('[data-map-key]'))b.onclick=()=>chooseMapField(b.dataset.mapKey,mapMode);
+ for(const {key} of roamers)for(const mode of ['Saved','Hit']){
+  const el=$('route'+mode+'_'+key);
+  el.addEventListener('focus',()=>chooseMapField(key,mode));
+  el.addEventListener('change',()=>chooseMapField(key,mode))
+ }
+ on('mapClear',()=>setMapRoute(0));
+ on('mapZoom',()=>{
+  const zoom=$('atlasScroll').classList.toggle('zoomed');
+  $('mapZoom').setAttribute('aria-pressed',String(zoom));set('mapZoom',zoom?'Fit map':'Zoom in');
+  const holder=$('atlasScroll');
+  holder.scrollLeft=(holder.scrollWidth-holder.clientWidth)/2;holder.scrollTop=(holder.scrollHeight-holder.clientHeight)/2
+ });
+ $('atlasNumbers').onclick=e=>{const btn=e.target.closest('[data-route]');if(btn)setMapRoute(+btn.dataset.route)};
+ const fromPointer=e=>{
+  const bounds=$('routeCanvas').getBoundingClientRect();
+  return routeAtPoint(routeAtlas[mapRegion],480*(e.clientX-bounds.left)/bounds.width,300*(e.clientY-bounds.top)/bounds.height)
+ };
+ $('routeCanvas').onclick=e=>{const n=fromPointer(e);if(n)setMapRoute(n)};
+ let lastHover;
+ function highlight(n){
+  if(lastHover===n)return;
+  lastHover=n;
+  $('routeCanvas').style.cursor=n?'pointer':'default';
+  for(const b of all('#atlasNumbers button'))b.classList.toggle('roadHover',+b.dataset.route===n)
+ }
+ $('routeCanvas').onpointermove=e=>{if(e.pointerType!=='touch')highlight(fromPointer(e))};
+ $('routeCanvas').onpointerleave=()=>highlight(null)
+}
+const $=id=>document.getElementById(id),all=q=>Array.from(document.querySelectorAll(q));
+const paths={
+ timer:'M9 2h6M12 10v4l3-2M19 6l1-1M21 14a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+ phone:'M7 3H5a2 2 0 0 0-2 2c0 9 7 16 16 16a2 2 0 0 0 2-2v-2l-5-2-2 3a13 13 0 0 1-8-8l3-2Z',
+ route:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16',
+ wave:'M2 11v2M6 7v10M10 3v18M14 8v8M18 5v14M22 10v4',
+ history:'M3 4v6h6M3.2 10a9 9 0 1 1 .9 7M12 7v5l3 2',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9.1 9a3 3 0 1 1 5 2.2c-1 1-2.1 1.3-2.1 2.8M12 17h.01',
+ volume:'M3 9v6h4l5 4V5L7 9ZM16 8q4 4 0 8M19 5q7 7 0 14',
+ close:'M6 6l12 12M18 6 6 18', edit:'M15 5l4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1Z',
+ play:'M6 4v16l14-8Z',focus:'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5',
+ mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',
+ sliders:'M4 7h4M12 7h8M4 17h9M17 17h3M12 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ pulse:'M2 12h5l3-9 4 18 3-9h5', file:'M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6M9 16h4',
+ stop:'M5 5h14v14H5Z'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+all('[data-i]').forEach(x=>x.outerHTML=icon(x.dataset.i));
+// Original low-resolution route scenery. Terrain is painted only when the season changes.
+const palettes={
+ winter:{label:'Winter',effect:'Snow',accent:'#305fa8',bright:'#9beafe',base:'#e6effa',ink:'#1d3253',sky:['#101e41','#253e71','#586ba4','#ffb6a8'],ridge:['#9daedf','#718ccb','#526eaa','#385680'],lake:['#6596ce','#405d9a','#d0e6ff'],pine:['#192c56','#284878','#4571a3','#91bae2','#e0f8ff'],ground:['#e7f7ff','#c3ddf8','#8caad9','#647fb1'],trail:['#acc6e8','#d4e6f6','#f8fbff']},
+ spring:{label:'Spring',effect:'Petals',accent:'#985278',bright:'#ffcee4',base:'#f8ebf1',ink:'#492d49',sky:['#261d46','#4a3768','#b66e98','#ffceae'],ridge:['#c898bb','#a075a3','#775887','#57497c'],lake:['#8588bd','#5a71a3','#ffdae7'],pine:['#402d56','#7c4770','#cd638c','#fa9ab4','#ffd1d2'],ground:['#a3d792','#7fba80','#589176','#3d6e62'],trail:['#e6b88f','#f8d6a2','#ffe3b0']},
+ summer:{label:'Summer',effect:'Fireflies',accent:'#007565',bright:'#84ffce',base:'#e4f5ee',ink:'#123c40',sky:['#09243d','#104862','#218797','#ffda93'],ridge:['#88cbbb','#57a99e','#347e88','#25556b'],lake:['#47baba','#217299','#b5fff0'],pine:['#123149','#145951','#198063','#46a366','#93d16c'],ground:['#9ecb54','#85b748','#47834a','#245e4a'],trail:['#e4b568','#f8d684','#ffeda8']},
+ autumn:{label:'Autumn',effect:'Leaves',accent:'#9a4728',bright:'#ffdb9c',base:'#fbefdc',ink:'#4c3035',sky:['#2a1d3b','#573049','#bd574d','#ffbc69'],ridge:['#e39569','#b96559','#964552','#693752'],lake:['#c47267','#7c465d','#ffcc93'],pine:['#43273b','#8d343c','#c5472f','#f37a34','#ffc64a'],ground:['#ebac42','#d8933c','#b76235','#904234'],trail:['#d9925c','#ffc575','#ffdc93']}
+};
+const seasonIcons={
+ winter:'M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1',
+ spring:'M12 10C5-1 19-1 12 10ZM14 11C24 2 26 16 14 11ZM13 14C25 20 11 26 13 14ZM11 14C13 26-1 20 11 14ZM10 11C-2 16 0 2 10 11ZM12 10a2 2 0 1 1-.1 0',
+ summer:'M17.5 12a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+ autumn:'M3 21 16 8M6 18C0 5 15 6 21 2c-1 7 0 22-15 16ZM11 13h5M11 13V9',
+ auto:'M3 5h18v16H3ZM3 10h18M7 3v4M17 3v4M8 15l3 3 5-5'
+};
+// Use the same pixel brushes for the route and the trees at the page edges.
+function landscapeBrushes(g,c,winter){
+ let seed=74939;
+ const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const R=(x,y,a,b,color)=>{if(a<=0||b<=0)return;g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))};
+ function disk(x,y,r,col,ratio=1){for(let j=-r;j<=r;j++){const d=Math.floor(Math.sqrt(r*r-j*j)*ratio+.25);R(x-d,y+j,2*d+1,1,col)}}
+ function pine(x,y,n,p){
+  R(x-1,y-n+2,3,n,p[0]);
+  for(let t=3;t>=0;t--){
+   const top=Math.floor(y-n+t*n*.17),a=Math.floor(n*(.27+.022*t));
+   for(let j=0;j<=a;j++){
+    const r=Math.floor(j*(.44+.044*t)),k=top+j;
+    R(x-r-1,k,r*2+3,2,p[0]);R(x-r,k,2*r+1,1,p[1]);
+    R(x-r,k,r+1,1,p[2]);
+    if(j<a*.67)R(x-r,k,r+1+Math.floor(r*.62),1,p[3]);
+    if(j<a*.54||j%4===1)R(x-r,k,Math.max(1,Math.floor(r*1.2)),1,p[4]);
+    if(j%3===1)R(x+r,k,1,1,p[2])
+   }
+  }
+ }
+ function crown(x,y,n,p){
+  R(x-2,y-n*.56,5,n*.56,p[0]);R(x-1,y-n*.56,2,n*.56,'#82434a');
+  let r=Math.round(n*.225);
+  for(let layer=0;layer<3;layer++){
+   let a=x+(layer===0?-r*.72:layer===1?r*.72:0),b=y-n*.56-(layer===2?r:0);
+   disk(a,b,r+1,p[0]);disk(a,b,r,p[1]);disk(a,b-2,r-1,p[2]);disk(a-1,b-4,r-3,p[3]);
+   for(let l=0;l<r*2;l++){
+    const u=Math.floor((rnd()-.5)*r*1.5),v=Math.floor((rnd()-.5)*r*1.3);
+    R(a+u,b+v,2+rnd()*2,2,p[v<0?4:2]);R(a+u+2,b+v-1,1,1,p[v<0?3:1])
+   }
+  }
+ }
+ const tree=(x,y,n)=>winter?pine(x,y,n,c.pine):crown(x,y,n,c.pine);
+ return {rnd,R,disk,tree}
+}
+function drawGrove(kind){
+ const cv=$('grove'),g=cv.getContext('2d'),c=palettes[kind];
+ const {tree,R,rnd}=landscapeBrushes(g,c,kind==='winter');
+ g.clearRect(0,0,cv.width,cv.height);
+ for(const side of [0,1]){
+  const edge=x=>side?cv.width-1-x:x;
+  for(let i=0;i<155;i++){
+   const y=Math.round(31+i*.26+Math.sin(i*.11)*4+rnd()*2);
+   R(edge(i),y,1,80-y,c.ridge[0]);
+   R(edge(i),y+10,1,70-y,c.ridge[1])
+  }
+  for(let i=5;i<150;i+=11)tree(edge(i),76,Math.round(42-i*.15+rnd()*12));
+  for(const [x,h] of [[102,36],[68,43],[40,54],[14,72]])tree(edge(x),85,h);
+ }
+}
+function pixelRoute(cv,season){
+ const w=cv.width=432,h=cv.height=84,g=cv.getContext('2d'),c=palettes[season],winter=season==='winter';
+ const {rnd,R,disk,tree}=landscapeBrushes(g,c,winter);
+ const line=(y,col)=>R(0,y,w,1,col);
+ const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+ const dark='#142441',snow='#e8f6ff';
+ for(let i=0;i<=50;i++)line(i,i<24?mix(c.sky[1],c.sky[2],i/24):mix(c.sky[2],c.sky[3],(i-24)/26));
+ for(let j=0;j<64;j++){let x=rnd()*w,y=rnd()*33;R(x,y,1,1,'#fff9e796');if(j%14===0){R(x-1,y,3,1,'#fff3cb');R(x,y-1,1,3,'#fff3cb')}}
+ const moon=289;
+ for(let i=21;i>=12;i-=3)disk(moon,23,i,'#ffd2af0e');
+ disk(moon,23,10,'#ffdea6');disk(moon,22,9,'#fff3cc');
+ for(let j=0;j<36;j++){
+  let x=rnd()*w,y=16+rnd()*26,l=4+rnd()*28;
+  R(x,y,l,1,'#ffe1d345');R(x+3,y-1,l*.6,1,'#ffdacc30')
+ }
+ // Broken mountain ridges, with stepped highlights on the peaks.
+ function ridge(points,color,highlight,noise){
+  let z=0,i=1;
+  for(let x=0;x<w;x++){
+   if(x>points[i][0])i++;
+   const [ax,ay]=points[i-1],[bx,by]=points[i];
+   z=.82*z+(rnd()-.5)*noise;
+   const y=Math.round(ay+(x-ax)*(by-ay)/(bx-ax)+z);
+   R(x,y,1,55-y,color);
+   if(highlight&&y<37)R(x,y,1,Math.min(7,1+Math.floor((37-y)*(.18+.26*rnd()))),highlight);
+  }
+ }
+ ridge([[0,25],[24,34],[77,12],[112,33],[147,24],[187,41],[231,18],[262,36],[285,40],[327,29],[370,37],[415,12],[432,30]],c.ridge[1],winter?'#e1deef':c.ridge[0],1.8);
+ ridge([[0,39],[42,27],[69,41],[96,30],[157,46],[203,32],[234,43],[250,37],[295,50],[346,32],[391,42],[432,27]],c.ridge[2],null,1.2);
+ for(let x=0;x<w;x+=2){
+  let n=Math.floor(3+Math.sin(x*.033)*2+rnd()*5);
+  R(x,51-n,2,n+2,c.ridge[3]);R(x,49-n,1,3,c.ridge[3])
+ }
+ for(let i=0;i<75;i++){
+  let x=rnd()*w;R(x,47+rnd()*5,1,1,'#ffe1a7')
+ }
+ // A distant bell tower on the eastern shore.
+ const tx=338;
+ R(tx-1,9,2,38,dark);R(tx-2,13,4,1,'#e79561');R(tx,6,1,5,dark);
+ for(let k=0;k<4;k++){
+  const y=21+k*7,r=6+2*k;
+  R(tx-r+2,y,2*r-3,7,dark);R(tx-r+3,y+1,2*r-5,4,'#983b41');
+  for(let j=tx-r+4;j<tx+r-3;j+=4)R(j,y+1,2,3,'#ffcb7e');
+  for(let j=0;j<5;j++){
+   const a=1+Math.floor(r*j/4);R(tx-a,y-4+j,2*a+1,2,j===4?dark:'#263352');
+   if(winter&&j<4)R(tx-a,y-4+j,2,1,'#b9d8f4')
+  }
+  R(tx-r-1,y-1,2,2,dark);R(tx+r,y-1,2,2,dark);R(tx-r,y+1,r*2+1,1,'#db7453')
+ }
+ for(let i=51;i<=67;i++)line(i,mix(c.lake[0],c.lake[1],(i-51)/16));
+ for(let j=0;j<194;j++){
+  const x=rnd()*w,y=51+rnd()*16;R(x,y,2+rnd()*10,1,Math.abs(x+3-moon)<6+rnd()*8?'#ffdc99':c.lake[2]+'75')
+ }
+ // Bank, snow drifts, grassy verges and the crossing.
+ R(0,65,w,19,c.ground[3]);R(0,66,w,18,c.ground[1]);R(0,66,w,2,c.ground[0]);
+ for(let j=0;j<255;j++)R(rnd()*w,67+rnd()*16,1+rnd()*5,1,c.ground[Math.floor(rnd()*3)]);
+ R(0,72,w,6,c.trail[0]);R(0,73,w,4,c.trail[1]);
+ for(let j=0;j<65;j++)R(rnd()*w,73+rnd()*3,1+rnd()*3,1,c.trail[j%3]);
+ for(let x=163;x<301;x+=9){
+  R(x,63,9,2,dark);R(x,62,9,1,winter?snow:'#e09956');R(x,61,3,7,dark);R(x+1,62,1,5,'#995555');R(x-1,60,5,2,winter?snow:'#f5b975')
+ }
+ for(const [x,n] of [[0,48],[20,35],[38,28],[56,34],[123,28],[143,39],[167,25],[380,23],[403,38],[426,48]])tree(x,67,n);
+ // Red-roofed rest stop, with a lit circular sign and frosted awning.
+ function lodge(x,y){
+  R(x-26,y-22,52,23,dark);R(x-24,y-20,48,19,'#d4d8e0');R(x-24,y-19,48,3,'#7e88aa');
+  R(x-24,y-6,48,5,'#7988a5');
+  R(x+13,y-38,6,11,dark);R(x+14,y-37,4,11,'#b87370');R(x+12,y-39,8,2,winter?snow:'#e5a06f');
+  for(let j=0;j<15;j++){
+   const n=20+Math.floor(j*.61);
+   R(x-n-1,y-34+j,2*n+2,2,dark);R(x-n,y-34+j,2*n,1,['#ff9680','#f76557','#dd4254','#a8304b'][Math.floor(j/4)]);
+   for(let k=-15;k<=15;k+=5)R(x+k,y-34+j,1,1,'#8b244438');
+   if(winter&&j<3)R(x-n,y-34+j,2*n,1,j===2?'#b6cdea':snow)
+  }
+  R(x-29,y-20,58,2,dark);R(x-26,y-21,52,1,winter?snow:'#ff9d6b');
+  if(winter)for(let j=0;j<9;j++)R(x-25+rnd()*49,y-21,2,1+rnd()*3,snow);
+  for(let v of [-20,11]){
+   R(x+v-1,y-14,11,9,dark);R(x+v,y-13,9,7,'#ffaf68');R(x+v,y-12,9,4,'#ffe5a0');R(x+v+4,y-14,1,9,'#a35e54');R(x+v-1,y-7,11,2,'#a7404d')
+  }
+  R(x-7,y-14,14,14,dark);R(x-5,y-12,10,12,'#6d9bbf');R(x-4,y-11,8,9,'#bfeaf8');R(x-1,y-12,2,12,dark);R(x-8,y-16,16,3,'#e0484c');R(x-9,y-1,18,2,'#b0b9ce');
+  disk(x,y-26,7,dark);disk(x,y-26,6,'#ff5048');
+  for(let j=1;j<=6;j++){const a=Math.floor(Math.sqrt(36-j*j));R(x-a,y-26+j,2*a+1,1,'#fffbe0')}
+  R(x-6,y-27,13,2,dark);disk(x,y-26,3,dark);disk(x,y-26,1,'#fffce0');
+ }
+ lodge(90,69);
+ for(let x of [151,306]){
+  R(x-1,47,3,22,dark);R(x-2,66,5,3,dark);R(x-4,45,9,9,dark);
+  R(x-3,46,7,6,'#ff9b49');R(x-2,46,5,5,'#ffe893');R(x-1,47,3,3,'#fff7ca');
+  R(x-5,44,11,2,dark);R(x-3,42,7,2,dark);R(x-1,41,3,1,dark);
+  if(winter){R(x-4,43,9,2,snow);R(x-2,41,5,2,snow)}
+  for(let j=12;j>=5;j-=2)disk(x,49,j,'#ffbd5015')
+ }
+ // Trail marker and route sign.
+ R(357,56,3,14,dark);R(348,54,20,10,dark);R(349,55,18,8,'#e29957');R(350,55,16,2,'#f8cc83');
+ R(354,59,8,1,dark);R(360,58,1,3,dark);R(359,57,1,5,dark);if(winter)R(348,53,20,2,snow);
+ const shade=c.ground[3]+'90';
+ // A tiny traveler in a pom-pom hat, and a round, long-eared trail companion.
+ const colors={X:'#151e38',H:'#434274',B:'#4475c0',L:'#92deff',W:'#fff6da',R:'#de424e',G:'#ffc354',F:'#ffc390',O:'#ab623b',C:'#733d41'};
+ function sprite(x,y,rows){
+  rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(colors[row[i]])R(x+i,y+j,1,1,colors[row[i]])})
+ }
+ R(193,74,18,2,shade);R(215,74,13,2,shade);
+ sprite(190,52,[
+ '.........XX.......','........XWWX......','........XWLX......','......XXXXXXX.....','.....XLLLBBBBX....','....XLLBBHBBBBX...','....XLBBHLBBBHX...','...XWWWWWWWWWWWX..','...XLLLLLLLLLLLX..','....XHHHFFFFFFX...','....XHHFFFXFFFX...','.....XHHFFXFFFX...','......XHFFFFFX....','.XX..XRRRRRRRX....','XRRXXRRGGGGRRX....','.XXRRXHHBBBLBX....','...XXGOXHBWBLX....','....XGOXBBWBFFX...','....XCCXFFBBXX....','.....XXHHHHHHX....','......XHHXXHHX....','......XHHXXHHX....','......XRRXXRRRX...','......XXXX.XXXX...']);
+ sprite(213,62,[
+ '....XX.....XX...','....XGX...XGX...','....XOGXXXGOX...','XX..XGGGGGGGX...','XWX.XGWWGGGGX...','XGGXXGGGGXGGX...','.XOOXGGWGXGGGXX.','..XOXGGWWWWWWX..','...XXOGWWWWXX...','....XOGGGGGX....','....XCOOGGOX....','.....XOX.XOX....','.....XXX.XXX....']);
+ for(let j=0;j<53;j++){
+  let x=rnd()*w,y=79+rnd()*5;
+  R(x,y,3,2,c.ground[2]);R(x+1,y-1,1,2,c.ground[0]);
+  if(!winter&&j%2===0){R(x,y-2,3,1,j%3?'#ffbf63':'#fff6d2');R(x+1,y-3,1,3,'#fff0b5')}
+ }
+ for(let [x,n] of [[0,60],[26,40],[52,24],[380,20],[404,37],[431,63]])tree(x,87,n);
+}
+const storage={get(k,f){try{return JSON.parse(localStorage.getItem('seedline1.'+k))??f}catch{return f}},put(k,v){try{localStorage.setItem('seedline1.'+k,JSON.stringify(v))}catch{$('local').textContent='Settings are temporary in this browser'}}};
+let p=loadSettings(storage.get('settings',{})),log=storage.get('attempts',[]),timing,tab='timer',run=null,helper=false,rollback=null,hold=null,recording=null,busy=false,helperStart=0,gate=0,tickAt=0,notifyId,ctx,liveNodes=[],lock;
+let timerDone=false,curStage=-1,curBeat=-1,raf=0;
+const fmt=ms=>(ms/1000).toFixed(3)+' s';
+const sign=n=>n>0?'+'+n:String(n);
+function notify(v){clearTimeout(notifyId);$('toast').textContent=v;$('toast').hidden=false;notifyId=setTimeout(()=>$('toast').hidden=true,3600)}
+const on=(id,fn)=>$(id).onclick=fn;
+const set=(id,v)=>$(id).textContent=v;
+const options=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+$('beeps').innerHTML=options(11,i=>'<option>'+(i+1)+'</option>');
+$('offset').innerHTML=options(10,i=>'<option value="'+i*100+'">'+i*100+' ms</option>');
+const inputs=all('[data-config]'),keys=['console','method','date','clock','actual','goal','tid','sid','wildLead','wildSlots','wildOffset'];
+$('wildLead').insertAdjacentHTML('beforeend',natures.map(n=>'<option>'+n+'</option>').join(''));
+function load(){for(let i of inputs)i.type==='checkbox'?i.checked=p[i.id]:i.value=p[i.id]}
+function drawTime(ms){
+ const v=(Math.max(0,Math.ceil(ms))/1000).toFixed(3).split('.');
+ $('digits').innerHTML=v[0].padStart(2,'0')+'<span>.</span><i>'+v[1]+'</i>';
+ $('digits').style.fontSize= v[0].length>2?'14.7cqw':'17.5cqw';
+}
+function rail(){
+ const row=$('rail');row.style.setProperty('--total',p.beeps);
+ row.innerHTML=options(p.beeps,i=>'<div class="cell '+(p.beeps>7?'compact':'')+'"><b>'+(i+1)+'</b><small>'+(i===p.beeps-1?'GO':((p.beeps-i-1)*.5).toFixed(1)+'s')+'</small></div>');
+}
+function paint(stage,beat,practice=false){
+ if(stage===curStage&&beat===curBeat)return;
+ curStage=stage;curBeat=beat;
+ const last=beat===p.beeps,action=practice?'Practice':stage===0?'Launch game':'Press Continue';
+ set('stage',practice?'TEST':(stage+1)+' / 2');set('task',action);
+ set('beat',beat||'–');$('clockBox').classList.toggle('go',last);
+ Array.from($('rail').children).forEach((el,i)=>{el.classList.toggle('now',i+1===beat);el.classList.toggle('past',i+1<beat)});
+ $('cueText').innerHTML=last?(practice?'GO · Practice complete':action+' NOW'):beat?'Beep <b>'+beat+' of '+p.beeps+'</b> · Act on '+p.beeps:'First beep at <b>'+((p.beeps-1)*.5).toFixed(3)+' s</b> · Act on '+p.beeps;
+}
+function refresh(){
+ timing=schedule(p);storage.put('settings',p);load();
+ set('seed',hex(timing.seed));set('goalLabel',p.goal);set('setTime',timing.clock);
+ set('a',fmt(timing.a));set('b',fmt(timing.b));set('before',timing.before);
+ set('timingSummary','Delay '+p.delay+' · '+p.beeps+' beeps');
+ set('subtitle','HeartGold & SoulSilver · '+p.console+(p.configured?'':' · Example hunt'));
+ set('foot','Game target  '+p.date+' · '+p.clock+':'+two(p.actual)+'  /  '+p.delay);
+ set('guideDate',(p.configured?'Set '+p.console+' to '+timing.date+' at '+timing.clock+'.':'Choose a target in Setup, then set the console clock to the time shown.')+' Confirm the clock and press Space together.');
+ $('helperRow').hidden=p.console!=='3DS';
+ set('vol',p.volume+'%');rail();curStage=-1;paint(0,0);drawTime(timing.a);timerDone=false;hint();calPreview();startLabel();renderRoamers();if(tab==='phone')renderPhone();
+}
+function hint(){
+ $('tick').parentNode.hidden=!helper;
+ set('hint',helper?'Release OK and press Space together on a tick. Only the first 100 ms count.':!p.configured?'Open Setup to set a target, or try Practice.':'Set '+p.console+' to '+timing.date+' at '+timing.clock+'. Confirm the clock and start together.');
+ $('helper').innerHTML=icon('pulse')+(helper?'Stop':'Start')+' 3DS Helper';$('helper').classList.toggle('helperActive',helper);
+}
+function invalid(o){
+ const [a,b]=durations(o);
+ return Math.min(a,b)<Math.max(1000,(o.beeps-1)*500+300)||!Number.isFinite(a+b)
+}
+for(let el of inputs){
+ el.onchange=()=>{
+  const k=el.id,v=el.type==='checkbox'?el.checked:Number(el.value),np={...p,[k]:v};
+  if(el.value===''||!el.validity.valid||invalid(np)){load();notify('Check the value. Both stages need enough time for the cues.');return}
+  if(k==='auto'||k==='volume'){p=np;set('vol',p.volume+'%');storage.put('settings',p);return}
+  if(run||busy||recording){load();return}
+  if(k==='delay'&&p.delay!==v)clearSession();
+  if(k==='cd'||k==='delay'){rollback=null;$('delayHit').value=''}
+  stopHelper();p=np;refresh()
+ }
+}
+$('volume').oninput=()=>set('vol',$('volume').value+'%');
+function calPreview(){
+ $('undo').hidden=rollback===null;
+ const hit=Number($('delayHit').value),ok=hit>0&&hit<=65535;
+ $('apply').disabled=!ok||!!run||busy||!!recording;
+ set('calPrompt',ok?'Delay '+sign(+(hit-p.delay).toFixed(3))+' · Calibrated delay '+p.cd+' → '+adjust(p,hit):'Enter a delay or verify with Chatot or calls.');
+}
+$('delayHit').oninput=calPreview;
+on('apply',()=>{
+ const cd=adjust(p,+$('delayHit').value);
+ if(invalid({...p,cd})||cd< -5000||cd>30000)return notify('This hit would put the timer out of range.');
+ rollback=p.cd;p.cd=cd;$('delayHit').value='';stopHelper();refresh();notify('Calibrated delay set to '+cd)
+});
+on('undo',()=>{if(rollback!==null){p.cd=rollback;rollback=null;refresh()}});
+function setup(){
+ if(run||busy||recording)return;
+ stopHelper();$('huntDelay').value=p.delay;$('huntSecond').value=p.second;$('pasteSeed').value='';set('solveMsg','Uses the selected year and in-game second.');keys.forEach(k=>$(k).value=p[k]);$('config').showModal();preview()
+}
+function draft(){
+ const n={...p,delay:+$('huntDelay').value,second:+$('huntSecond').value};
+ for(const k of keys){
+  const field=$(k);
+  n[k]=field.type==='number'&&field.value!==''?Number(field.value):field.value
+ }
+ return n
+}
+function preview(){
+ const wild=$('method').value==='KW',n=draft();
+ $('wildSettings').hidden=!wild;
+ for(const k of ['wildLead','wildOffset','wildSlots'])$(k).disabled=!wild;
+ $('wildSlots').setCustomValidity(wild&&parseWildSlots(n.wildSlots)===null?'Enter comma-separated slot numbers from 0 to 11.':'');
+ $('goal').setCustomValidity(wild&&n.goal<wildOffset(n)?'Target advance must be at least the Sweet Scent offset.':'');
+ set('methodHint',wild?'Both IDs enable nearby shiny checks. Land only; no special encounter effects except Synchronize.':'Both IDs enable nearby shiny checks for the selected encounter without lead effects.');
+ if(wild)set('wildPreview','Complete the target fields to predict an encounter.');
+ if(!$('hunt').checkValidity())return set('preview','Complete the target fields.');
+ if(invalid(draft()))return set('preview','Check the target delay and stage lengths.');
+ const s=schedule(n);set('preview','Seed '+hex(s.seed)+' · Set '+$('console').value+' to '+s.date+' at '+s.clock);
+ if(wild){
+  const r=wildAt(s.seed,n.goal,n);
+  set('wildPreview','Encounter '+n.goal+' · stop at '+(n.goal-wildOffset(n))+' · Slot '+r.slot+' · '+r.nature+' · IVs '+r.iv.join('/')+(r.shiny===null?'':r.shiny?' · Shiny':' · Not shiny')+(wildSlotMatches(r,n)?'':' · Outside selected slots'));
+ }
+}
+$('hunt').oninput=preview;
+on('solve',()=>{
+ const key=$('pasteSeed').value.trim().replace(/^0x/i,'');
+ if(!/^[a-f0-9]{8}$/i.test(key))return set('solveMsg','Enter eight hexadecimal digits.');
+ const answer=seedTime(parseInt(key,16),draft());
+ if(!answer)return set('solveMsg','No compatible time. Check the seed, year and in-game second.');
+ $('date').value=answer.date;$('clock').value=answer.clock;$('huntDelay').value=answer.delay;
+ set('solveMsg','Time found. Check the advance and timer seconds.');preview()
+});
+$('hunt').onsubmit=e=>{e.preventDefault();if(invalid(draft())||!$('hunt').checkValidity()){preview();return}p=draft();p.configured=true;rollback=null;$('config').close();$('delayHit').value='';clearSession();refresh()};
+on('edit',setup);on('setup',setup);
+on('reset',()=>{if(confirm('Reset timer and hunt settings? This also clears both IDs.')){p={...initial,date:localDate()};rollback=null;$('delayHit').value='';$('config').close();clearSession();refresh()}});
+for(let b of all('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+on('guide',()=>$('help').showModal());on('sound',()=>$('volumeBox').showModal());
+function freeze(v){
+ [...inputs.filter(x=>x.id!=='volume'),...['setup','edit','undo','delayHit','helper','practice','verifyRoamers','verifyChatot','verifyPhone','sound','guide','import','seasonBtn'].map($),...all('nav button')].forEach(el=>el.disabled=v);
+ calPreview();weatherStart()
+}
+function navigate(to){
+ if(run||recording||busy)return;
+ stopHelper();tab=to;document.body.dataset.tab=to;document.body.classList.remove('focus');
+ $('dashboard').hidden=to==='history'||to==='roamer';
+ for(let t of ['timer','record','roamer','phone','history'])$(t+'View').hidden=t!==to;
+ $('timerOptions').hidden=to==='phone';$('phoneOptions').hidden=to!=='phone';
+ if(to==='timer')$('timerAdvanced').open=true;else if(to==='record')$('timerAdvanced').open=false;
+ for(let el of all('nav button'))el.classList.toggle('active',el.dataset.tab===to);
+ set('title',({timer:'Gen 4 timer',record:'Chatot analyzer',roamer:'Roamer verification',phone:'Phone call verification',history:'Attempts'})[to]);
+ if(to==='history')historyTable();
+ if(to==='roamer')renderRoamers();
+ if(to==='phone')renderPhone(!!phoneResponses&&phoneFilterKey!==phoneFilters());
+ if(to==='record'){if(phoneResponses&&phoneFilterKey!==phoneFilters())renderPhone(true);if(phoneMatch)phoneHandoff(phoneMatch);monitor();if(!$('result').innerHTML)welcome()}
+ weatherStart();window.scrollTo(0,0)
+}
+// The body also carries data-tab for styling. Only navigation buttons switch views.
+for(const b of all('nav button[data-tab]'))b.onclick=()=>navigate(b.dataset.tab);
+function openRoamers(){
+ if(run||recording||busy)return;
+ if(timerDone&&!roamers.some(({key})=>roamerObserved[key]))prepareRouteHits();
+ navigate('roamer')
+}
+function recordNow(){
+ if(run||busy||tab==='history')return;
+ if(tab!=='record')navigate('record');
+ if(tab==='record')toggleRecord()
+}
+on('verifyRoamers',openRoamers);on('verifyChatot',recordNow);on('verifyPhone',()=>navigate('phone'));
+on('focus',()=>document.body.classList.toggle('focus'));
+function audio(){
+ if(!ctx||ctx.state==='closed')ctx=new AudioContext({latencyHint:'interactive'});
+ if(ctx.state!=='running')ctx.resume().catch(()=>notify('Audio unavailable. Use the visual cues.'));
+ return ctx
+}
+function at(t){
+ const stamp=ctx.getOutputTimestamp?.();
+ if(stamp?.contextTime>0&&stamp.performanceTime>0&&Math.abs(stamp.performanceTime-performance.now())<400)return stamp.contextTime+(t-stamp.performanceTime)/1000;
+ return ctx.currentTime+(t-performance.now())/1000-(ctx.outputLatency||0)-(ctx.baseLatency||0)
+}
+function tone(t,final=false,soft=false){
+ if(!p.volume)return;
+ const o=ctx.createOscillator(),g=ctx.createGain(),time=Math.max(ctx.currentTime+.002,at(t)),dur=soft?.046:final?.26:.086;
+ o.frequency.value=soft?630:final?1320:880;
+ g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(p.volume/100*(soft?.085:.22),time+.004);
+ g.gain.setValueAtTime(p.volume/100*(soft?.07:.17),time+dur*.54);g.gain.exponentialRampToValueAtTime(.0001,time+dur);
+ o.connect(g);g.connect(ctx.destination);o.start(time);o.stop(time+dur+.012);
+ liveNodes.push(o);o.onended=()=>{o.disconnect();g.disconnect();liveNodes=liveNodes.filter(x=>x!==o)}
+}
+function silence(){for(let n of liveNodes){try{n.stop()}catch{}}liveNodes=[]}
+on('testTone',()=>{audio();tone(performance.now()+180,true)});
+function stopHelper(){
+ if(!helper)return;
+ helper=false;weatherStart();gate=0;cancelAnimationFrame(raf);silence();hint();startLabel();
+}
+function renderTimerActions(){
+ const done=timerDone&&!run,active=roamers.filter(({key})=>roamerSaved[key]);
+ $('timerControls').classList.toggle('complete',done);
+ $('verifyAttempt').hidden=!done;
+ $('helperRow').hidden=done||p.console!=='3DS';$('helper').hidden=done||p.console!=='3DS';$('helperStats').hidden=done;
+ if(!done)return;
+ const target=predictRoamers(timing.seed,roamerSaved);
+ set('verifyInstruction',active.length?'Check your roamer routes before moving.':'Choose Chatot or Pokégear calls to identify your seed.');
+ // A single active roamer is enough to rule out a mismatch; two still may not uniquely identify the seed.
+ 
+ $('verifyRoutes').hidden=!active.length;
+ $('verifyRoutes').innerHTML=active.map(({name,key})=>'<span>'+name+' <b class="mono">'+target.routes[key]+'</b></span>').join('');
+ set('verifyRoamerLabel',active.length?'Roamers':'Set up roamers');
+ $('verifyRoamers').classList.toggle('primary',!!active.length);
+ $('verifyChatot').classList.toggle('primary',!active.length);
+}
+function startLabel(){
+ $('start').className='primary big flex';
+ $('start').innerHTML=run?icon('stop')+'Cancel <kbd>Esc</kbd>':icon('play')+(timerDone?'Retry timer':'Start timer')+' <kbd>Space</kbd>';
+ if(run)$('start').classList.add('cancel');
+ renderTimerActions()
+}
+function helperFrame(){
+ if(!helper)return;
+ const now=performance.now();
+ if(now>=tickAt){
+  gate=tickAt;tickAt+=1000;
+  if(now>=tickAt){gate=0;tickAt=now+(1000+p.offset-(performance.timeOrigin+now)%1000)%1000}
+  tone(tickAt,false,true)
+ }
+ let can=gate>0&&now-gate<100;
+ $('tick').style.transform='scaleX('+Math.max(0,1-(tickAt-now)/1000)+')';
+ const b=$('start');
+ if(!b.classList.contains(can?'ready':'waiting')){
+  b.classList.toggle('ready',can);b.classList.toggle('waiting',!can);
+  b.innerHTML=(can?'Start now':'Start on tick')+' <kbd>Space</kbd>'
+ }
+ raf=requestAnimationFrame(helperFrame)
+}
+on('helper',()=>{
+ if(helper)return stopHelper();
+ if(timerDone)newAttempt();
+ audio();helper=true;weatherStart();hint();gate=0;
+ const n=performance.now();tickAt=n+(1000+p.offset-(performance.timeOrigin+n)%1000)%1000;
+ if(tickAt-n<300)tickAt+=1000;
+ tone(tickAt,false,true);helperFrame()
+});
+function begin(practice=false){
+ if(run||recording||busy||tab!=='timer')return;
+ const n=performance.now();
+ if(!practice&&helper){
+  const t=n>=tickAt?tickAt:gate;
+  if(!t||n-t>=100){set('hint','Outside the 100 ms window. Keep OK held and try the next tick.');return}
+ }
+ stopHelper();silence();audio();
+ if(!practice){prepareRouteHits();clearSession();attemptCalibration=p.cd;$('delayHit').value=''}
+ const end=practice?[n+Math.max(4200,(p.beeps-1)*500+1300)]:[n+timing.a,n+timing.a+timing.b];
+ const seq=end.map(t=>cues(t,p.beeps));
+ const obj=run={practice,end,seq,planned:seq.map(()=>false),warned:false};
+ navigator.wakeLock?.request('screen').then(w=>{if(run===obj)lock=w;else w.release()}).catch(()=>{});
+ timerDone=false;freeze(true);startLabel();curStage=-1;curBeat=-1;frameTimer()
+}
+function frameTimer(){
+ if(!run)return;
+ const now=performance.now(),{seq,end,practice}=run;
+ for(let i=0;i<seq.length;i++)if(!run.planned[i]&&seq[i][0]-now<1100&&ctx.state==='running'){
+  run.planned[i]=true;
+  seq[i].forEach((t,j)=>{if(t>now-10)tone(t,j===p.beeps-1)})
+ }
+ if(!run.warned&&ctx.state!=='running'&&seq[0][0]-now<700){run.warned=true;notify('Audio paused. Follow the numbers.')}
+ const stage=end.length>1&&now>=end[0]+380?1:0;
+ drawTime(end[stage]-now);paint(stage,seq[stage].filter(t=>t<=now).length,practice);
+ if(now>=end[end.length-1]+820){finish(false);return}
+ raf=requestAnimationFrame(frameTimer)
+}
+function finish(cancel){
+ if(!run)return;
+ const demo=run.practice;run=null;if(cancel&&!demo)attemptCalibration=null;cancelAnimationFrame(raf);lock?.release().catch(()=>{});lock=null;
+ if(cancel)silence();
+ timerDone=!demo&&!cancel;freeze(false);startLabel();
+ if(!timerDone){curStage=-1;drawTime(timing.a);paint(0,0)}
+ else{$('cueText').textContent=roamers.some(({key})=>roamerSaved[key])?'Check Pokégear routes first':'Choose a verification method';set('task','Timer complete')}
+}
+on('start',()=>run?finish(true):timerDone?newAttempt():begin());on('practice',()=>begin(true));
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;
+ if(e.key==='Escape'){if(run)finish(true);else if(helper)stopHelper();else if(recording)stopCapture();else document.body.classList.remove('focus')}
+ if(e.code==='Space'&&tab==='timer'){e.preventDefault();if(!run){if(timerDone)newAttempt();else begin()}}
+ if(e.code==='KeyR'&&!run&&!busy&&tab!=='history'){e.preventDefault();recordNow()}
+ if(e.code==='KeyV'&&!run&&!busy&&!recording){e.preventDefault();openRoamers()}
+ if(e.code==='KeyC'&&!run&&!busy&&!recording){e.preventDefault();navigate('phone')}
+ if(tab==='phone'&&!run&&!busy&&!recording&&['KeyE','KeyK','KeyP'].includes(e.code)){
+  e.preventDefault();document.querySelector('[data-response="'+e.code.slice(-1)+'"]').click()
+ }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopHelper();if(run){finish(true);notify('Timer cancelled because this tab was hidden.')}if(recording)stopCapture()}});
+function historyTable(){
+ $('history').innerHTML=log.length?'<table><thead><tr><th>Checked</th><th>Target</th><th>Seed hit</th><th>Delay</th><th title="Calibrated delay in Seedline when the timer or first Chatot check started">Cal. delay</th><th>Second Δ</th><th>Advance</th><th>Verification</th></tr></thead><tbody>'+log.map(q=>'<tr><td>'+new Date(q.date).toLocaleString()+'</td><td class="mono">'+hex(q.target)+'</td><td class="mono '+(q.target===q.seed?'green':'')+'">'+hex(q.seed)+'</td><td>'+Number(q.hit)+' ('+sign(+q.d)+')</td><td class="mono">'+(Number.isFinite(q.calibratedDelay)?q.calibratedDelay:'<span title="Not recorded for this older attempt">—</span>')+'</td><td>'+sign(+q.t)+' s</td><td>'+Number(q.end)+(q.continued?' <small>· continued</small>':'')+'</td><td>'+(q.method==='phone'?'Phone · '+q.calls+' calls':Number(q.rms).toFixed(2)+' Hz'+(q.suffix?' · Ending match':q.repair?' · Recovered':''))+'</td></tr>').join('')+'</tbody></table>':'<p class="sub">Verified Chatot and phone call results will appear here.</p>';
+ $('clear').hidden=!log.length
+}
+on('clear',()=>{if(confirm('Clear all saved attempt results from this browser?')){log=[];storage.put('attempts',log);historyTable()}});
+let peaks=[],recent=[],sync=null,attemptPlan=null,attemptCalibration=null;
+function monitor(){
+ const cv=$('monitor'),g=cv.getContext('2d'),w=cv.width,h=cv.height;
+ g.clearRect(0,0,w,h);
+ for(let j=0;j<140;j++){
+  let a=peaks[peaks.length-140+j]||0,v=Math.max(5,Math.min(222,a*228));
+  g.fillStyle=a>.8?'#ffd289':a?palettes[season].bright:'#ffffff44';
+  g.fillRect(10*j+2,(h-v)/2,6,v)
+ }
+}
+function welcome(){
+ $('result').innerHTML='<h2>Check the seed</h2><p>Record at least 8 Chatot cries, or drop an audio file here. Pause in the menu and stop recording to confirm.</p><p class="small">First time? Use Chatter to record the <a href="https://www.pokemonrng.com/chatot-pitch-finder/" target="_blank" rel="noopener noreferrer">Low reference sound</a> on both Chatot.</p>';
+}
+let lastMic=null;
+function stashClip(rec=null){
+ lastMic=rec&&rec.n?{sr:rec.sr,x:rec.raw.slice(0,rec.n)}:null;
+ $('saveRow').hidden=!lastMic
+}
+function wavData(x,sr){
+ const bytes=new ArrayBuffer(44+2*x.length),v=new DataView(bytes);
+ function ascii(offset,name){for(let i=0;i<name.length;i++)v.setUint8(offset+i,name.charCodeAt(i))}
+ ascii(0,'RIFF');v.setUint32(4,bytes.byteLength-8,true);ascii(8,'WAVEfmt ');
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);
+ v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+ ascii(36,'data');v.setUint32(40,x.length*2,true);
+ for(let i=0;i<x.length;i++)v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,x[i]))*32767),true);
+ return bytes
+}
+on('saveWav',()=>{
+ if(!lastMic)return;
+ const link=document.createElement('a'),uri=URL.createObjectURL(new Blob([wavData(lastMic.x,lastMic.sr)],{type:'audio/wav'}));
+ link.href=uri;link.download='Seedline-'+new Date().toISOString().replace(/[:.]/g,'-')+'.wav';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(uri),30000)
+});
+function clearSession(){
+ stashClip();resetRouteHits();resetPhone();
+ sync=null;attemptPlan=null;attemptCalibration=null;recent=[];peaks=[];$('result').innerHTML='';$('details').hidden=true;showAdvanceCount(0);set('elapsed','00:00');set('listening','Microphone off');$('record').innerHTML=icon('mic')+'Record';monitor()
+}
+function resetAttempt(view){
+ if(run||recording||busy)return;
+ clearSession();hold=null;$('delayHit').value='';calPreview();welcome();navigate(view);
+ if(view==='timer')refresh()
+}
+function newAttempt(){resetAttempt('timer')}
+function newChatotCheck(){resetAttempt('record')}
+function buttons(more,hit,next=null){
+ $('result').insertAdjacentHTML('beforeend','<div class="row wraprow rule" style="margin-top:18px"><button id="fresh" title="Reset and return to the timer">'+(hit?'New attempt':'Back to timer')+'</button><button id="freshChatot" title="Reset Chatot analysis and stay on this screen">New Chatot check</button>'+(more?'<button id="again" class="primary">'+icon('mic')+'Continue recording</button>':'')+(next?'<button id="nextShiny">Track next shiny</button>':'')+'</div>');
+ on('fresh',newAttempt);on('freshChatot',newChatotCheck);if(more)on('again',toggleRecord);if(next)on('nextShiny',next)
+}
+function showAdvanceCount(n,position=null,plan=null,provisional=false){
+ const confirmed=position??sync,goal=plan??attemptPlan;
+ if(confirmed){
+  set('cryCount',(provisional?'Est. advance ':'Advance ')+advanceLabel(confirmed.end,goal));
+  $('clipCount').hidden=false;
+  set('clipCount',n+' '+(n===1?'cry':'cries')+' detected this clip'+(provisional?' · confirm count':''));
+ }else{
+  set('cryCount',n+(n===1?' cry':' cries'));
+  $('clipCount').hidden=true
+ }
+}
+function shinySummary(plan){
+ if(plan?.encounterAdvance!=null){
+  const label=plan.kind==='nearby'?'Nearby shiny':'Target encounter';
+  return label+' at '+plan.encounterAdvance+' · stop at '+plan.k+' · Slot '+plan.slot+' · '+plan.nature+' · IVs '+plan.iv.join('/')+(plan.shiny===false?' · Not shiny':plan.shiny?' · Shiny':'')+(wildSlotMatches(plan,p)?'':' · Outside selected slots')
+ }
+ return plan?.kind==='nearby'?'Nearby shiny at '+plan.k+' · '+plan.nature+' · IVs '+plan.iv.join('/'):''
+}
+function advanceInstruction(plan,end){
+ const remaining=remainingFor(plan,end);
+ if(remaining===null)return hasIds(p)?'No shiny found in the next 1,000 advances.':'Add both trainer IDs in Setup to search for nearby shinies.';
+ if(p.method==='KW'){
+  if(remaining===0)return 'Stop switching. Use Sweet Scent with the configured lead and offset; confirm the predicted slot and account for any NPC movement.';
+  if(remaining<0)return 'Over by '+(-remaining)+' advances.';
+  return 'Pause at advance '+plan.k+' before Sweet Scent. Check the encounter slot and offset.';
+ }
+ if(remaining===0)return 'Stop switching. Allow for NPC movement when leaving the menu.';
+ if(remaining<0)return 'Over by '+(-remaining)+' advances.';
+ return 'Pause by advance '+plan.k+'. Leave room for NPC movement.'
+}
+function report(cries,previewPlan=null){
+ const checked=analyzeCries(cries,timing.seed,sync);
+ cries=checked.cries;
+ const n=cries.length,m=checked.m,locked=!!sync;
+ showAdvanceCount(n);set('listening','Analysis complete');
+ if(m){
+  if(locked&&n<3&&m.k===sync.end&&m.mx<1.4){
+   $('result').innerHTML='<h2>Short continuation</h2><p>Pitch matches, but the clip is too short to verify.</p><p>Advance '+sync.end+' → '+m.end+' only if you made exactly '+n+' '+(n===1?'switch':'switches')+'.</p>';
+   showAdvanceCount(n,m,attemptPlan,true);buttons(!!sync,true);showPitches(cries,m);return
+  }
+ }
+ if(!m?.ok){
+  const reason=n<(locked?3:6)?'Too few clear cries.':n>180?'Clip too long.':'No clear match.';
+  $('result').innerHTML='<h2 class="amber">Unverified · stay in the menu</h2><p>'+reason+' Check the target and count every switch.</p><p class="small">'+(locked?'Last confirmed advance was '+sync.end+'. ':'')+'Record 8 more only if the target is far enough away. Otherwise, review the clip or restart.</p>';
+  showPitches(cries,null);buttons(!!sync,true);return
+ }
+ const hit=p.delay+m.d;
+ attemptPlan=planForMatch(m,p,timing.seed,attemptPlan??previewPlan);
+ sync=m;
+ renderVerified(cries,m,locked,hold);
+ $('delayHit').value=hit;calPreview();
+ log.unshift({seed:m.seed,hit,t:m.t,d:m.d,end:m.end,target:timing.seed,calibratedDelay:attemptCalibration??p.cd,rms:m.rms,repair:!!m.repair,suffix:!!m.suffix,continued:locked,date:Date.now()});
+ log=log.slice(0,100);storage.put('attempts',log)
+}
+function renderVerified(cries,m,locked,previousEnd){
+ const plan=attemptPlan,n=cries.length,target=m.seed===timing.seed,hit=p.delay+m.d,remaining=remainingFor(plan,m.end);
+ const second=p.actual+m.t,hitTime=second>=0&&second<60?p.clock+':'+two(second):'Check minute boundary';
+ const title=goalTitle(plan,m.end);
+ let desc=advanceInstruction(plan,m.end);
+ if(p.method==='KW'&&plan.encounterAdvance!=null)desc+='<p class="info"><b>'+shinySummary(plan)+'</b><br>Wild (land) · '+(p.wildLead==='none'?'No lead effect':p.wildLead+' Synchronize')+'. Confirm species by slot and calibrate the Sweet Scent offset.</p>';
+ else if(plan.kind==='nearby')desc+='<p class="info"><b>'+shinySummary(plan)+'</b><br>Tracking this attempt only. Method '+p.method+' · '+(p.method==='K'?'no lead effect':'gift')+'.</p>';
+ if(!target)desc+='<p class="small">Original target missed · '+hitTime+' ('+sign(m.t)+' s) · Delay '+sign(m.d)+'.</p>';
+ showAdvanceCount(n,m,plan);
+ if(m.repair){
+  const notes=[];
+  if(m.shift===-1)notes.push('Ignored an extra sound at '+cries[m.cut].t.toFixed(2)+' s.');
+  if(m.shift===1)notes.push('One missed cry inferred at advance '+(m.k+m.cut+1)+'.');
+  if(m.weak>=0)notes.push('Pitch at '+cries[m.weak].t.toFixed(2)+' s was off by '+Math.abs(cries[m.weak].f-m.expected[m.weak]).toFixed(1)+' Hz.');
+  desc+='<p class="info warn" style="margin-top:12px"><b>Recovered match · '+m.good+' clear pitches</b><br>'+notes.join(' ')+' Check that you made '+(m.end-m.k)+' switches.</p>'
+ }
+ if(m.suffix){
+  const count=m.end-m.k;
+  desc+='<p class="info warn"><b>Ending match · '+count+' consecutive cries</b><br>'
+   +(m.suffixStart?m.suffixStart+' earlier detections could not be verified. ':'')
+   +'Confirm the last cry was recorded before using this advance.</p>'
+ }
+ const longCount=cries.filter((v,i)=>v.soft&&m.mapped?.[i]!==null).length;
+ if(longCount)desc+='<p class="info" style="margin-top:12px">Detected '+longCount+' faint '+(longCount===1?'cry':'cries')+'. Check the marked pitches.</p>';
+ desc+=roamerAudioNote(m);
+ if(cries.discarded)desc+='<p class="info warn">Extra sound detected. Check the switch count.</p>';
+ const extra=remaining!==null&&remaining<0?nearby(m.seed,m.end,p):null;
+ if(extra)desc+='<p class="small">Next shiny · '+(extra.encounterAdvance!=null?'encounter '+extra.encounterAdvance+' (stop at '+extra.k+'), slot '+extra.slot:'advance '+extra.k)+' (+'+(extra.k-m.end)+'), '+extra.nature+'.</p>';
+ const green=remaining!==null&&remaining>=0&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)));
+ $('result').innerHTML='<h2 class="'+(green?'green':'amber')+'">'+title+'</h2><div class="metrics"><div><small>Seed hit</small><b>'+hex(m.seed)+'</b></div><div><small>Advance</small><b>'+advanceLabel(m.end,plan)+'</b></div><div><small>Delay hit</small><b>'+hit+'</b></div></div><p>'+desc+'</p><p class="small">Matched advances '+(m.k+1)+'–'+m.end+' · '+(m.end-m.k)+' cries. '+(locked&&!m.suffix&&m.k!==previousEnd?'Check for extra switches before this clip.':'')+'</p>';
+ buttons(true,true,extra?()=>{attemptPlan={...extra,seed:m.seed,kind:'nearby'};renderVerified(cries,m,locked,previousEnd)}:null);
+ showPitches(cries,m);$('record').innerHTML=icon('mic')+'Continue';
+}
+function showPitches(cries,m){
+ $('details').hidden=!cries.length;
+ set('error',m?(m.suffix?'Ending match · ':m.repair?'Clear pitches · ':'')+'RMS '+m.rms.toFixed(2)+' Hz':'Unverified');
+ let rows=cries.map((v,i)=>{
+  let early=!!m?.suffix&&i<m.suffixStart,extra=!early&&m?.mapped?.[i]===null,weak=m?.weak===i;
+  let advance=early?'—':extra?'Extra':m?.mapped?.[i]??(i+1+(m?.k||0));
+  return '<tr'+(early||extra||weak?' class="amber"':'')+'><td>'+advance+'</td><td>'+v.t.toFixed(2)+' s</td><td>'+v.f.toFixed(1)+' Hz'+(v.soft?' <small>· 220 ms</small>':'')+(weak?' *':'')+'</td><td>'+(early?'Unverified':m&&!extra?m.expected[i].toFixed(1)+' Hz':'—')+'</td></tr>'
+ });
+ if(m?.shift===1)rows.splice(m.cut,0,'<tr class="amber"><td>'+(m.k+m.cut+1)+'</td><td>—</td><td>Missed</td><td>Inferred</td></tr>');
+ $('pitchList').innerHTML='<table><tr><th>'+(m?'Advance':'Cry')+'</th><th>Time</th><th>Measured</th><th>Expected</th></tr>'+rows.join('')+'</table>'
+}
+function prepare(){
+ resetPhone();stashClip();
+ if(attemptCalibration===null)attemptCalibration=p.cd;
+ busy=true;if(!sync)$('delayHit').value='';hold=sync?.end;freeze(true);$('record').disabled=true;$('details').hidden=true;peaks=[];recent=[];monitor();set('elapsed','00:00');showAdvanceCount(0);
+ const heading=sync?'Continuing from advance '+sync.end:'Listening for Chatot';
+ const next=sync?advanceInstruction(attemptPlan,sync.end):p.auto?'First check after 8 cries.':'Switch 8 times, then stop recording.';
+ $('result').innerHTML='<h2>'+heading+'</h2><p>'+next+'</p><p class="small">'+(p.auto?'Recording continues while pitches are checked. ':'')+'Let the last cry finish before stopping.</p>'
+}
+function idle(){
+ busy=false;freeze(false);$('record').disabled=false;$('record').classList.remove('cancel');$('record').innerHTML=icon('mic')+(sync?'Continue':'Record')
+}
+function failed(msg){idle();set('listening','Microphone off');$('result').innerHTML='<h2>Couldn’t analyze audio</h2><p></p>';$('result').querySelector('p').textContent=msg;buttons(!!sync,true)}
+function duration(sec){set('elapsed',two(Math.floor(sec/60))+':'+two(Math.floor(sec%60)))}
+function levels(x){let v=0;for(let i=0;i<x.length;i++)v+=x[i]*x[i];return Math.min(1,Math.sqrt(Math.sqrt(v/x.length)*3))}
+async function importClip(file){
+ if(!file||busy||run||recording)return;
+ if(tab!=='record')navigate('record');prepare();set('listening','Reading file');
+ try{
+  if(file.size>35000000)throw Error('size');
+  const c=audio(),buf=await c.decodeAudioData(await file.arrayBuffer());
+  if(buf.duration>120)throw Error('size');
+  const x=buf.getChannelData(0);
+  for(let j=0;j<140;j++)peaks.push(levels(x.subarray(Math.floor(j*x.length/140),Math.floor((j+1)*x.length/140))));
+  monitor();duration(buf.duration);let r=scan(x,buf.sampleRate);idle();report(r)
+ }catch(e){failed(e.message==='size'?'Use a clip shorter than two minutes and under 35 MB.':'This browser could not decode the clip. Try a WAV or M4A file in Chrome.')}
+}
+on('import',()=>$('clip').click());$('clip').onchange=e=>{let file=e.target.files[0];e.target.value='';importClip(file)};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();if(!document.querySelector('dialog[open]'))importClip(e.dataTransfer.files[0])});
+// Keep microphone processing and seed search independent.
+function liveWorkerSource(){
+ return 'const origin='+origin+',span='+span+';\n'
+  +'const next='+next.toString()+';\nconst hz='+hz.toString()+';\n'
+  +[match,checkSequence,matchSuffix,relativeOffsets,analyzeCries,runLiveJob].map(f=>f.toString()).join('\n')
+  +'\nself.onmessage=e=>{self.postMessage(runLiveJob(e.data))};'
+}
+function cancelLive(rec){
+ clearTimeout(rec.liveTimer);
+ if(rec.liveWorker)rec.liveWorker.terminate();
+ if(rec.liveUrl)URL.revokeObjectURL(rec.liveUrl);
+ rec.liveJob=null;rec.liveWorker=null;rec.liveUrl=null
+}
+function liveStatus(rec){
+ const el=$('liveStatus');
+ if(!el)return;
+ const pending=!!rec.liveJob||recent.length!==rec.liveChecked;
+ const title=$('liveTitle');
+ if(title&&rec.liveTitle){
+  const t=pending?'Checking latest cries…':rec.liveTitle;
+  if(title.textContent!==t)title.textContent=t;
+  title.className=pending?'':rec.liveColor
+ }
+ const status=pending?'Checking new cries · keep recording.':'Live preview · Stop & check to confirm.';
+ if(el.textContent!==status)el.textContent=status
+}
+function paintLive(rec,{cries,m}){
+ const short=!!sync&&cries.length<3&&m?.k===sync.end&&m.mx<1.4;
+ const good=m?.ok;
+ let headline='No clear match yet',color='amber',detail='Pause and stop recording to review the clip.';
+ let metrics='';
+ if(good||short){
+  const plan=planForMatch(m,p,timing.seed,attemptPlan??rec.livePlan);
+  if(good)rec.livePlan=plan;
+  rec.liveMatch=m;rec.liveShort=short;
+  const remaining=remainingFor(plan,m.end),warning=short||m.repair||m.suffix;
+  headline=goalTitle(plan,m.end);
+  color=remaining!==null&&remaining>=0&&!warning&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)))?'green':'amber';
+  if(short)detail='Short continuation · confirm the switch count.';
+  else if(m.suffix)detail=(m.end-m.k)+' consecutive cries match. Confirm the final cry before advancing.';
+  else if(m.repair)detail='Recovered match · confirm the switch count.';
+  else detail=advanceInstruction(plan,m.end);
+  const nearbyNote=shinySummary(plan);
+  if(nearbyNote)detail+='<p class="small">'+nearbyNote+'</p>';
+  metrics='<div class="metrics"><div><small>Seed hit</small><b>'+hex(m.seed)+'</b></div><div><small>Checked advance</small><b>'+advanceLabel(m.end,plan)+'</b></div><div><small>Delay hit</small><b>'+(p.delay+m.d)+'</b></div></div>';
+  showAdvanceCount(recent.length,m,plan,short)
+ }else{
+  // Keep displaying the last confirmed position while the next clip is unclear.
+  rec.liveMatch=null;rec.liveShort=false;
+  if(sync){headline=cries.length<3?'Waiting for a clear continuation':'No clear continuation';detail='Last confirmed advance '+sync.end+'.'}
+  showAdvanceCount(recent.length)
+ }
+ rec.liveTitle=headline;rec.liveColor=color;
+ $('result').innerHTML='<div class="row split"><h2 id="liveTitle" class="'+color+'">'+headline+'</h2><span class="liveTag">LIVE</span></div>'+metrics+'<p>'+detail+'</p><p id="liveStatus"></p>';
+ liveStatus(rec)
+}
+function finishLive(rec,job,answer){
+ if(recording!==rec||rec.liveJob!==job)return;
+ rec.liveJob=null;rec.liveChecked=job.cries.length;
+ if(rec.liveTitle==='Clip too long')return;
+ paintLive(rec,answer)
+}
+function fallbackLive(rec,job){
+ rec.liveTimer=setTimeout(()=>{
+  if(recording!==rec||rec.liveJob!==job)return;
+  try{finishLive(rec,job,runLiveJob(job))}
+  catch{rec.liveJob=null;rec.liveChecked=job.cries.length;paintLive(rec,{cries:job.cries,m:null})}
+ },0)
+}
+function dispatchLive(rec,job){
+ if(!rec.liveWorker&&!rec.liveFallback){
+  try{
+   rec.liveUrl=URL.createObjectURL(new Blob([liveWorkerSource()],{type:'text/javascript'}));
+   rec.liveWorker=new Worker(rec.liveUrl);
+   rec.liveWorker.onmessage=e=>{
+    if(rec.liveJob)finishLive(rec,rec.liveJob,e.data)
+   };
+   rec.liveWorker.onerror=e=>{
+    e.preventDefault();
+    const pending=rec.liveJob;
+    rec.liveWorker?.terminate();rec.liveWorker=null;
+    URL.revokeObjectURL(rec.liveUrl);rec.liveUrl=null;rec.liveFallback=true;
+    if(recording===rec&&pending)fallbackLive(rec,pending)
+   }
+  }catch{
+   rec.liveWorker?.terminate();rec.liveWorker=null;
+   if(rec.liveUrl)URL.revokeObjectURL(rec.liveUrl);
+   rec.liveUrl=null;rec.liveFallback=true
+  }
+ }
+ if(rec.liveWorker){
+  try{rec.liveWorker.postMessage(job);return}
+  catch{
+   rec.liveWorker.terminate();rec.liveWorker=null;
+   URL.revokeObjectURL(rec.liveUrl);rec.liveUrl=null;rec.liveFallback=true
+  }
+ }
+ fallbackLive(rec,job)
+}
+function updateLive(rec,readings){
+ const settled=settledCries(readings,rec.used/RATE);
+ const minimum=sync?1:8,n=settled.length;
+ if(n>=minimum&&n<=180&&!rec.liveJob){
+  // Check again if a cry is added, retracted, or substantially revised.
+  const signature=settled.map(v=>v.t.toFixed(2)+'/'+v.f.toFixed(1)+(v.soft?'s':'')).join(',');
+  if(signature!==rec.liveKey){
+   rec.liveKey=signature;
+   rec.liveJob=liveJob(settled,timing.seed,sync);
+   if(!$('liveStatus')){
+    $('result').innerHTML='<div class="row split"><h2>Checking pitches…</h2><span class="liveTag">LIVE</span></div><p>Keep the microphone open. Pause for the result.</p><p id="liveStatus"></p>';
+   }
+   dispatchLive(rec,rec.liveJob)
+  }
+ }
+ if(n>180){
+  if(rec.liveTitle!=='Clip too long'){
+   rec.liveTitle='Clip too long';rec.liveColor='amber';
+   $('result').innerHTML='<h2 class="amber">Clip too long</h2><p>Stop recording and review the attempt.</p>';
+  }
+ }else liveStatus(rec)
+}
+
+function consume(rec,data){
+ if(recording!==rec||rec.stopping)return;
+ const old=rec.n;rec.n+=data.length;
+ if(rec.n>=rec.raw.length){rec.n=old;stopCapture();notify('Two-minute recording limit reached.');return}
+ rec.raw.set(data,old);
+ downsample(rec);readFrames(rec);
+ if(rec.n-rec.draw>rec.sr*.04){
+  peaks.push(levels(rec.raw.subarray(rec.draw,rec.n)));rec.draw=rec.n;monitor();duration(rec.n/rec.sr);
+  recent=detected(rec);const n=recent.length;
+  const position=!p.auto&&sync?{end:sync.end+n}:rec.liveMatch??sync;
+  showAdvanceCount(n,position,rec.livePlan??attemptPlan,!!rec.liveShort||(!p.auto&&!!sync));
+  if(!p.auto&&sync&&remainingFor(attemptPlan,sync.end)!==null&&n>=remainingFor(attemptPlan,sync.end)){
+   set('clipCount',n+' detected · pause and check');
+  }
+  if(p.auto)updateLive(rec,recent)
+ }
+}
+function release(rec){
+ if(!rec)return;
+ cancelLive(rec);
+ rec.stream?.getTracks().forEach(t=>t.stop());
+ if(rec.node?.port)rec.node.port.onmessage=null;
+ if(rec.node)rec.node.onaudioprocess=null;
+ for(let n of [rec.source,rec.node,rec.zero])n?.disconnect()
+}
+async function startCapture(){
+ if(run||busy||recording)return;
+ prepare();set('listening','Waiting for microphone');
+ const rec={};let url;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('unavailable');
+  const c=audio();
+  rec.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,autoGainControl:false,noiseSuppression:false},video:false});
+  await c.resume();
+  rec.sr=c.sampleRate;rec.source=c.createMediaStreamSource(rec.stream);
+  rec.raw=new Float32Array(rec.sr*120);rec.pcm=new Float32Array(RATE*120);
+  rec.n=rec.used=rec.cursor=rec.draw=0;rec.frames=[];
+  try{
+   const script='class Tap extends AudioWorkletProcessor{constructor(){super();this.a=new Float32Array(1024);this.n=0}process(inputs){let x=inputs[0]?.[0];if(!x)return true;for(let i=0;i<x.length;i++){this.a[this.n++]=x[i];if(this.n===1024){this.port.postMessage(this.a);this.n=0}}return true}}registerProcessor("seedline-tap",Tap)';
+   if(!c.tapped){
+    url=URL.createObjectURL(new Blob([script],{type:'application/javascript'}));
+    await c.audioWorklet.addModule(url);c.tapped=true
+   }
+   rec.node=new AudioWorkletNode(c,'seedline-tap');rec.node.port.onmessage=e=>consume(rec,e.data)
+  }catch{
+   rec.node=c.createScriptProcessor(2048,1,1);rec.node.onaudioprocess=e=>consume(rec,e.inputBuffer.getChannelData(0))
+  }
+  rec.zero=c.createGain();rec.zero.gain.value=0;rec.source.connect(rec.node);rec.node.connect(rec.zero);rec.zero.connect(c.destination);
+  recording=rec;busy=false;
+  rec.stream.getAudioTracks()[0].onended=()=>{if(recording===rec)stopCapture()};
+  set('listening',p.auto?'Listening · live analysis':'Listening · live count');$('record').disabled=false;$('record').innerHTML=icon('stop')+'Stop & check';$('record').classList.add('cancel');
+  if(document.hidden)stopCapture()
+ }catch(e){
+  release(rec);recording=null;
+  failed('Allow microphone access in browser and system settings, or choose Open audio.')
+ }finally{if(url)URL.revokeObjectURL(url)}
+}
+function stopCapture(){
+ const rec=recording;if(!rec)return;
+ rec.stopping=true;recording=null;release(rec);idle();
+ downsample(rec,true);readFrames(rec);stashClip(rec);report(detected(rec),rec.livePlan)
+}
+function toggleRecord(){if(recording)stopCapture();else startCapture()}
+on('record',toggleRecord);
+window.addEventListener('pagehide',()=>{stashClip();release(recording);recording=null;stopHelper();finish(true);silence()});
+// Roamer route hits describe the current boot; never persist them across reloads or restarts.
+const roamerSaved={r:0,e:0,l:0};
+const oldRoutes=storage.get('roamerSaved',{});
+for(const {key,routes} of roamers)if(routes.includes(oldRoutes?.[key]))roamerSaved[key]=oldRoutes[key];
+let roamerObserved={r:0,e:0,l:0},routeMatches=[];
+const searchPrefs=storage.get('roamerSearch',{});
+const routeBound=(value,max,fallback)=>Number.isInteger(Number(value))&&String(value).trim()!==''&&Number(value)>=0&&Number(value)<=max?Number(value):fallback;
+let routeSearch={delay:routeBound(searchPrefs.delay,500,50),seconds:routeBound(searchPrefs.seconds,10,2),parity:searchPrefs.parity===true};
+$('routeDelay').value=routeSearch.delay;$('routeSeconds').value=routeSearch.seconds;$('routeParity').checked=routeSearch.parity;
+$('routeRows').innerHTML=roamers.map(({key,name,routes})=>{
+ const choices=routes.map(r=>'<option value="'+r+'">'+r+'</option>').join('');
+ return '<tr><td>'+name+'</td><td><select aria-label="'+name+' saved route" id="routeSaved_'+key+'"><option value="0">Inactive</option>'+choices+'</select></td><td class="mono roamerPrediction" id="routeExpected_'+key+'">—</td><td><select aria-label="'+name+' route hit" id="routeHit_'+key+'"><option value="0">Unset</option>'+choices+'</select></td></tr>';
+}).join('');
+for(const {key} of roamers){
+ $('routeSaved_'+key).value=roamerSaved[key];
+ $('routeSaved_'+key).onchange=e=>{
+  roamerSaved[key]=Number(e.target.value);
+  if(!roamerSaved[key])roamerObserved[key]=0;
+  storage.put('roamerSaved',roamerSaved);renderRoamers()
+ };
+ $('routeHit_'+key).onchange=e=>{roamerObserved[key]=Number(e.target.value);renderRoamers()}
+}
+for(const id of ['routeDelay','routeSeconds','routeParity'])$(id).onchange=()=>{
+ routeSearch={delay:routeBound($('routeDelay').value,500,routeSearch.delay),seconds:routeBound($('routeSeconds').value,10,routeSearch.seconds),parity:$('routeParity').checked};
+ $('routeDelay').value=routeSearch.delay;$('routeSeconds').value=routeSearch.seconds;
+ storage.put('roamerSearch',routeSearch);renderRoamers()
+};
+function resetRouteHits(){
+ roamerObserved={r:0,e:0,l:0};renderRoamers()
+}
+on('resetRoutes',resetRouteHits);
+on('saveRoutes',()=>{
+ const active=roamers.filter(({key})=>roamerSaved[key]);
+ if(!active.length||active.some(({key})=>!roamerObserved[key]))return;
+ if(!confirm('Did you save the game again with these exact route locations?'))return;
+ for(const {key} of active){roamerSaved[key]=roamerObserved[key];$('routeSaved_'+key).value=roamerSaved[key]}
+ storage.put('roamerSaved',roamerSaved);resetRouteHits()
+});
+on('routeChatot',()=>navigate('record'));
+on('routeRetry',newAttempt);
+on('routePhone',()=>navigate('phone'));
+on('routeCalibrate',()=>{
+ if(!routeMatches.length||new Set(routeMatches.map(x=>x.delay)).size!==1||!roamers.filter(({key})=>roamerSaved[key]).every(({key})=>roamerObserved[key]))return;
+ if(!confirm('Use this route-only delay for calibration? All candidates in your chosen range share it. Chatot confirmation is recommended.'))return;
+ $('delayHit').value=routeMatches[0].delay;calPreview();navigate('timer')
+});
+function renderRoamers(){
+ if(!timing)return;
+ renderRouteMap();
+ const target=predictRoamers(timing.seed,roamerSaved);
+ const active=roamers.filter(({key})=>roamerSaved[key]);
+ const checked=active.filter(({key})=>roamerObserved[key]);
+ const complete=active.length>0&&checked.length===active.length;
+ for(const {key} of roamers){
+  const hit=$('routeHit_'+key);hit.disabled=!roamerSaved[key];hit.value=roamerObserved[key];
+  set('routeExpected_'+key,target.routes[key]??'—');
+ }
+ set('routeAdvance',active.length?target.advance:'—');
+ const mismatch=checked.some(({key})=>roamerObserved[key]!==target.routes[key]);
+ $('routeVerdict').hidden=!checked.length;
+ $('routeVerdict').className='info'+(mismatch?' warn miss':complete?' match':'');
+ set('routeVerdictTitle',mismatch?'Target seed missed':complete?'Target routes match':'Route matches so far');
+ set('routeVerdictText',mismatch?'Retry or verify the missed seed.':complete?'Confirm before advancing.':'Enter the remaining route hits.');
+ $('routeRetry').classList.toggle('primary',mismatch);
+ $('routeRetry').innerHTML=icon('timer')+(mismatch?'Retry timer':'Back to timer');
+ $('routeChatot').classList.toggle('primary',!mismatch);
+ renderTimerActions();
+ $('resetRoutes').disabled=!checked.length;
+ $('saveRoutes').disabled=!complete;
+ routeMatches=roamerCandidates(timing.seed,p,roamerSaved,roamerObserved,routeSearch.delay,routeSearch.seconds,routeSearch.parity);
+ const targetFits=routeMatches.some(x=>x.seed===timing.seed),count=routeMatches.length,oneDelay=count>0&&new Set(routeMatches.map(x=>x.delay)).size===1;
+ let heading='Possible seeds',status='';
+ if(!active.length)status='Select the saved routes of your active roamers to predict the target.';
+ else if(!checked.length)status='Enter the route hits after loading your save.';
+ else if(!count){heading='No matching seeds';status='Check saved and observed routes or expand the search range.';$('routeAdvanced').open=true}
+ else{
+  heading=count===1?'1 possible seed':count+' possible seeds';
+  status=(targetFits?'Target routes match. ':'Target routes do not match. ')+(complete?'':'Only '+checked.length+' of '+active.length+' active routes checked. ')+(count===1?'Unique within this search range; confirm with Chatot.':oneDelay?'All candidates share delay '+routeMatches[0].delay+'; verify the second with Chatot.':'Routes alone cannot identify a unique seed.');
+  if(!checked.some(({key})=>key==='l')&&routeSearch.seconds>0&&!oneDelay)status+=' Raikou and Entei cannot distinguish seconds within the same minute.';
+ }
+ set('routeHeading',heading);set('routeStatus',status);
+ $('routeStatus').className='sub'+(checked.length&&!count?' amber':'');
+ $('routeMatches').hidden=!count;
+ $('routeUniqueActions').hidden=!(complete&&oneDelay&&routeMatches[0].d!==0);
+ $('routeMatches').innerHTML=count?'<table><thead><tr><th>Seed</th><th>Delay</th><th>Second Δ</th>'+active.map(({name})=>'<th>'+name+'</th>').join('')+'<th>Initial advances</th></tr></thead><tbody>'+routeMatches.slice(0,200).map(row=>'<tr'+(row.seed===timing.seed?' class="routeTarget"':'')+'><td class="mono">'+hex(row.seed)+(row.seed===timing.seed?' <span class="green">· Target</span>':'')+'</td><td>'+row.delay+' ('+sign(row.d)+')</td><td>'+sign(row.t)+' s</td>'+active.map(({key})=>'<td>'+row.routes[key]+'</td>').join('')+'<td>'+row.advance+'</td></tr>').join('')+'</tbody></table>'+(count>200?'<p class="small" style="padding:10px">Showing the nearest 200 of '+count+' matches. Narrow the search or check another route.</p>':''):'';
+}
+function roamerAudioNote(m){
+ const checked=roamers.filter(({key})=>roamerSaved[key]&&roamerObserved[key]);
+ if(!checked.length)return '';
+ const guess=predictRoamers(m.seed,roamerSaved);
+ const agrees=checked.every(({key})=>guess.routes[key]===roamerObserved[key]);
+ if(!agrees||m.k<guess.advance)return '<p class="info warn">Entered roamer routes or starting advance disagree with this clip. Verify that the routes and audio are from the same boot.</p>';
+ return '<p class="info">Entered roamer routes match · '+guess.advance+' initial RNG '+(guess.advance===1?'advance':'advances')+'. Already included in the Chatot position.</p>';
+}
+// Phone results are tied to this boot, never persisted as a live sequence.
+const phonePrefs=storage.get('phoneSearch',{});
+let phoneSearch={delay:routeBound(phonePrefs.delay,500,routeSearch.delay),seconds:routeBound(phonePrefs.seconds,10,routeSearch.seconds),parity:typeof phonePrefs.parity==='boolean'?phonePrefs.parity:routeSearch.parity};
+let phoneCaller=storage.get('phoneCaller','irwin')==='elm'?'elm':'irwin',phoneResponses='',phoneExtra=0,phoneMatch=null,phonePlan=null,phoneLogId=null,phoneAnchor=null,phoneFilterKey='';
+const phoneText={irwin:{E:'Hearing about your escapades…',K:'Glad you called…',P:'How are you?…'},elm:{E:'Pokémon evolution',K:'Pokémon in Kanto',P:'Pokérus and breeding'}};
+function resetPhone(){
+ phoneResponses='';phoneExtra=0;phoneMatch=null;phonePlan=null;phoneLogId=null;phoneAnchor=null;
+ $('phoneOffset').value='0';
+}
+function phoneSettings(){
+ $('phoneDelay').value=phoneSearch.delay;$('phoneSeconds').value=phoneSearch.seconds;$('phoneParity').checked=phoneSearch.parity;
+}
+phoneSettings();
+for(const b of all('[data-caller]'))b.onclick=()=>{phoneCaller=b.dataset.caller;storage.put('phoneCaller',phoneCaller);renderPhone()};
+for(const b of all('[data-response]'))b.onclick=()=>{
+ if(phoneResponses.length>=1000)return notify('Call history limit reached. Start a new attempt.');
+ phoneResponses+=b.dataset.response;
+ renderPhone(true)
+};
+on('phoneUndo',()=>{
+ // Correct a mistaken entry, not the actual in-game RNG position.
+ if(!phoneResponses.length)return;
+ phoneResponses=phoneResponses.slice(0,-1);phonePlan=null;renderPhone(true)
+});
+for(const id of ['phoneDelay','phoneSeconds','phoneParity','phoneOffset'])$(id).onchange=()=>{
+ phoneSearch={delay:routeBound($('phoneDelay').value,500,phoneSearch.delay),seconds:routeBound($('phoneSeconds').value,10,phoneSearch.seconds),parity:$('phoneParity').checked};
+ phoneExtra=routeBound($('phoneOffset').value,1000,phoneExtra);$('phoneOffset').value=phoneExtra;phoneSettings();
+ storage.put('phoneSearch',phoneSearch);phonePlan=null;renderPhone(true)
+};
+on('phoneRoamers',()=>navigate('roamer'));
+on('phoneFromChatot',()=>{
+ if(!sync||phoneResponses.length)return;
+ phoneAnchor={seed:sync.seed,end:sync.end};phonePlan=attemptPlan;phoneExtra=0;$('phoneOffset').value='0';
+ renderPhone()
+});
+function logPhone(m){
+ const now=Date.now();phoneLogId??=now;
+ const row={method:'phone',phoneId:phoneLogId,seed:m.seed,hit:m.delay,t:m.t,d:m.d,end:m.end,target:timing.seed,calibratedDelay:attemptCalibration??p.cd,calls:phoneResponses.length,date:now};
+ log=[row,...log.filter(x=>x.phoneId!==phoneLogId)].slice(0,100);storage.put('attempts',log)
+}
+function clearPhoneLog(){
+ if(phoneLogId!==null){log=log.filter(x=>x.phoneId!==phoneLogId);storage.put('attempts',log);phoneLogId=null}
+}
+function phoneFilters(){return JSON.stringify([timing?.seed,roamerSaved,roamerObserved,phoneSearch,phoneExtra,phoneAnchor])}
+function renderPhone(record=false){
+ if(!timing)return;
+ phoneFilterKey=phoneFilters();
+ for(const b of all('[data-caller]'))b.setAttribute('aria-pressed',String(b.dataset.caller===phoneCaller));
+ for(const letter of 'EKP')set('phone'+letter,phoneText[phoneCaller][letter]);
+ set('phoneCallerHint',phoneCaller==='irwin'?'Irwin · Route 35. Unavailable during the Radio Tower takeover.':'Elm · Requires hatched Togepi shown, Pokérus registered, and Kanto visited.');
+ set('phoneCount',phoneResponses.length+' '+(phoneResponses.length===1?'call':'calls'));
+ $('phoneSequence').innerHTML=Array.from(phoneResponses).map(c=>'<span>'+c+'</span>').join('');
+ $('phoneUndo').disabled=!phoneResponses;
+ const active=roamers.filter(({key})=>roamerSaved[key]),checked=active.filter(({key})=>roamerObserved[key]);
+ const initialAdvance=phoneAnchor?phoneAnchor.end+phoneExtra:predictRoamers(timing.seed,roamerSaved).advance+phoneExtra;
+ $('phoneFromChatot').hidden=!sync||!!phoneAnchor||!!phoneResponses;
+ set('phoneOffsetNote',phoneAnchor?'Starting from the last verified Chatot advance. Enter any exact extra advances that occurred before the first call.':'Leave extra advances at 0 if you called immediately after loading. Roamer advances (including rerolls) are included automatically. Unexpected NPC movement breaks a consecutive sequence.');
+ set('phoneSearchSummary','±'+phoneSearch.delay+' delay · ±'+phoneSearch.seconds+'s');
+ set('phoneRoamerHint',phoneAnchor?'Using verified seed '+hex(phoneAnchor.seed)+' · starting at advance '+initialAdvance+'.':active.length?active.length+' active roamers · '+checked.length+' observed routes filter candidates · target starts at advance '+initialAdvance+'.':'No active roamers set · target starts at advance '+initialAdvance+'.');
+ const out=$('phoneResult'),count=phoneResponses.length;
+ if(!count){
+  phoneMatch=null;if(!phoneAnchor)phonePlan=null;
+  if(record){clearPhoneLog();$('delayHit').value='';calPreview()}
+  const stop=p.method==='KW'?Math.max(0,p.goal-wildOffset(p)):p.goal;
+  out.innerHTML='<h2>'+(phoneAnchor?'Continue from Chatot':'Check your seed')+'</h2><p>'+(phoneAnchor?'Enter each completed call to track your advance.':'Enter the responses in order. Around 8–12 calls are usually needed to identify the seed.')+'</p><p class="info">Starting advance <b>'+initialAdvance+'</b> · configured stop <b>'+stop+'</b>.</p>'+(stop-initialAdvance<8?'<p class="info warn">The target is close. Verify using roamers or Chatot if calls would advance past it.</p>':'')+'<div class="row"><button id="phoneRetry">Back to timer</button></div>';
+  on('phoneRetry',newAttempt);return
+ }
+ const hits=phoneAnchor?(()=>{
+  const seed=phoneAnchor.seed,offsets=relativeOffsets(seed,timing.seed);
+  if(callSequence(seed,initialAdvance,count)!==phoneResponses)return [];
+  return [{seed,...offsets,delay:p.delay+offsets.d,start:initialAdvance,end:initialAdvance+count,next:callSequence(seed,initialAdvance+count,1)}];
+ })():phoneCandidates(timing.seed,p,roamerSaved,roamerObserved,phoneSearch.delay,phoneSearch.seconds,phoneSearch.parity,phoneExtra,phoneResponses);
+ // Require at least six calls even with a unique candidate from a narrow search.
+ const unique=hits.length===1&&(phoneAnchor||count>=6)?hits[0]:null;
+ if(record&&!unique){clearPhoneLog();$('delayHit').value='';calPreview()}
+ phoneMatch=unique;
+ if(!unique)phonePlan=null;
+ let html='';
+ if(unique){
+  phonePlan=planForMatch(unique,p,timing.seed,phonePlan);
+  const remaining=remainingFor(phonePlan,unique.end),target=unique.seed===timing.seed,ok=remaining!==null&&remaining>=0;
+  const label=phonePlan.kind==='nearby'?'Nearby shiny':'Target';
+  const t=remaining===null?'Seed identified':remaining===0?label+' reached · stop calling':remaining<0?'Past '+label.toLowerCase()+' by '+(-remaining):remaining+' more '+(remaining===1?'call':'calls');
+  html='<h2 class="'+(ok?'green':'amber')+'">'+t+'</h2><div class="metrics"><div><small>Seed hit</small><b>'+hex(unique.seed)+'</b></div><div><small>Advance</small><b>'+advanceLabel(unique.end,phonePlan)+'</b></div><div><small>Delay hit</small><b>'+unique.delay+'</b></div></div>';
+  html+='<p class="small">'+(target?'Target seed matched.':'Target seed missed · delay '+sign(unique.d)+' · second '+sign(unique.t)+' s.')+(phoneAnchor?' Confirmed against the last Chatot position.':' Unique within the selected search range.')+'</p>';
+  if(shinySummary(phonePlan))html+='<p class="info"><b>'+shinySummary(phonePlan)+'</b></p>';
+  if(remaining===0)html+='<p class="info">Stop calling. '+(p.method==='KW'?'Use Sweet Scent with the configured lead and offset.':'Proceed to the encounter.')+' Allow for NPC movement.</p>';
+  else if(remaining===null)html+='<p class="info warn">No nearby shiny plan. Retry the timer or add trainer IDs to Setup.</p>';
+  else if(remaining>0)html+='<p class="info">Next expected response: <b>'+unique.next+' · '+phoneText[phoneCaller][unique.next]+'</b></p>';
+  html+='<div class="row"><button id="phoneRetry">Retry timer</button><button id="phoneChatot" class="primary">Continue with Chatot</button></div>';
+  if(record){$('delayHit').value=unique.delay;calPreview();logPhone(unique)}
+ }else if(!hits.length){
+  $('phoneAdvanced').open=true;
+  html='<h2 class="amber">No matching seeds</h2><p>Check the response order, saved and observed roamer routes, and extra advances. Expand the search range if necessary.</p><div class="row"><button id="phoneRetry">Retry timer</button></div>';
+ }else{
+  const target=hits.some(x=>x.seed===timing.seed);
+  html='<h2>'+hits.length+' possible '+(hits.length===1?'seed':'seeds')+'</h2><p>'+ (target?'Target seed is still possible.':'Target seed is not among the matches.')+' '+(hits.length===1?'Enter '+(6-count)+' more '+(6-count===1?'call':'calls')+' to confirm.':'Keep calling until only one candidate remains.')+'</p>';
+  if(hits.length<=100)html+='<details class="compactDetails"><summary>View candidates</summary><div class="phoneTable advancedBody"><table><thead><tr><th>Seed</th><th>Delay</th><th>Second Δ</th><th>Advance</th></tr></thead><tbody>'+hits.slice(0,100).map(h=>'<tr'+(h.seed===timing.seed?' class="routeTarget"':'')+'><td class="mono">'+hex(h.seed)+(h.seed===timing.seed?' · Target':'')+'</td><td>'+h.delay+'</td><td>'+sign(h.t)+' s</td><td>'+h.end+'</td></tr>').join('')+'</tbody></table></div></details>';
+  html+='<div class="row"><button id="phoneRetry">Retry timer</button></div>';
+ }
+ out.innerHTML=html;
+ on('phoneRetry',newAttempt);
+ if(unique)on('phoneChatot',()=>navigate('record'))
+}
+function phoneHandoff(unique){
+ sync={seed:unique.seed,end:unique.end};attemptPlan=phonePlan;
+ $('result').innerHTML='<h2>Continue from verified phone calls</h2><p>Advance '+unique.end+' · seed '+hex(unique.seed)+'. Record Chatot from this position; each cry advances the RNG by 1.</p>';
+ $('details').hidden=true;showAdvanceCount(0,sync,attemptPlan);$('record').innerHTML=icon('mic')+'Continue'
+}
+initAtlas();refresh();startLabel();
+const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const calendarSeason=month=>['winter','spring','summer','autumn'][Math.floor(((month+1)%12)/3)];
+let themeMode=storage.get('season','auto'),weatherMode=storage.get('weatherMode',storage.get('animate',true)?'page':'off'),season='',weatherId=0,clockMonth=-1;
+if(!['page','scene','off'].includes(weatherMode))weatherMode='page';
+if(!['auto',...Object.keys(palettes)].includes(themeMode))themeMode='auto';
+const seasonArt=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+seasonIcons[k]+'"/></svg>';
+const scenes=[$('scene'),$('micScene')];
+const drops=Array.from({length:99},(_,i)=>({x:(i*187.21+Math.sin(i*28)*71+432)%432,y:(i*36.51+3)%122,p:i*15.19,s:.46+(i*17%43)/43}));
+function weatherFrame(g,kind,sec){
+ const summer=kind==='summer',snowing=kind==='winter',petal=kind==='spring';
+ g.clearRect(0,0,432,122);
+ for(let j=0;j<(snowing?99:summer?39:38);j++){
+  const a=drops[j],phase=sec*(.8+a.s*.41)+a.p;
+  const v=summer?(a.y*.42+62+Math.sin(phase*.6)*5):((a.y+sec*(snowing?9:10)*a.s)%125-2);
+  const u=(a.x+(summer?7*Math.sin(phase*.45):sec*(snowing?2.25:5.5)*a.s+Math.cos(phase)*(snowing?2.7:5.4))+432)%432;
+  const x=Math.round(u),y=Math.round(v);
+  if(x>190&&x<230&&y>89&&y<114)continue;
+  g.globalAlpha=Math.min(1,Math.max(0,v/23))*(.50+.34*(a.s-.45));
+  if(summer){
+   g.globalAlpha=.5+.48*Math.sin(phase*1.65);g.fillStyle='#ffeb7e38';g.fillRect(x-1,y-1,4,4);g.fillStyle='#feff9e';g.fillRect(x,y,2,1)
+  }else if(snowing){
+   g.fillStyle='#f6fcff';g.fillRect(x,y,1,1);
+   if(a.s>1.25){g.fillRect(x+1,y,1,1);g.fillRect(x,y+1,2,1)}
+   if(j%17===0){g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3)}
+  }else{
+   g.fillStyle=petal?['#ffb5d6','#ffdfed','#ffa9bc'][j%3]:['#ff8635','#ffd35c','#f95432'][j%3];
+   g.fillRect(x,y,Math.cos(phase)>.25?1:2,1);g.fillRect(x+Math.sign(Math.sin(phase)),y+1,2,1)
+  }
+ }
+ g.globalAlpha=1;
+}
+const pageSky=$('pageWeather'),skyBrush=pageSky.getContext('2d');
+// A low-resolution layer keeps the flakes crisp and limits the work per frame.
+function sizeSky(){
+ const scale=Math.max(2,innerWidth/1100,innerHeight/800);
+ pageSky.width=Math.ceil(innerWidth/scale);
+ pageSky.height=Math.ceil(innerHeight/scale)
+}
+sizeSky();
+window.addEventListener('resize',sizeSky);
+const breeze=Array.from({length:260},(_,i)=>({
+ x:(.37+i*.754877666)%1,y:(.11+i*.569840291)%1,
+ phase:i*2.39,speed:.55+(i*37%89)/100
+}));
+const foliage={spring:['#e88cab','#ffb8ce','#d9759e'],autumn:['#c75228','#ef8636','#f3ac34']};
+function paintSky(kind,sec){
+ const g=skyBrush,w=pageSky.width,h=pageSky.height;
+ const snow=kind==='winter',flies=kind==='summer';
+ const count=Math.min(breeze.length,Math.max(35,Math.round(w*h/(snow?1440:flies?3500:3050))));
+ g.clearRect(0,0,w,h);
+ for(let i=0;i<count;i++){
+  const a=breeze[i],time=sec*a.speed,sway=time*.76+a.phase;
+  const dx=flies?14*Math.sin(sway*.6):time*(snow?2:5)+Math.sin(sway)*(snow?5:10);
+  const dy=flies?10*Math.cos(sway*.83):time*(snow?10:8)+2*Math.cos(sway);
+  const x=Math.round((a.x*(w+20)+dx+w+20)%(w+20))-10;
+  const y=Math.round((a.y*(h+20)+dy+h+20)%(h+20))-10;
+  g.globalAlpha=.34+.44*a.speed;
+  if(snow){
+   if(i%9===0||a.speed>1.16){
+    const r=i%9===0?2:1;
+    g.fillStyle='#88afe184';g.fillRect(x-r,y+1,2*r+1,1);g.fillRect(x,y+r+1,1,1);
+    g.fillStyle='#fff';g.fillRect(x-r,y,2*r+1,1);g.fillRect(x,y-r,1,2*r+1)
+   }else{
+    const n=a.speed>.8?2:1;
+    g.fillStyle='#8cb4e475';g.fillRect(x,y+n,n,1);
+    g.fillStyle='#fff';g.fillRect(x,y,n,n)
+   }
+  }else if(flies){
+   g.globalAlpha=.53+.42*Math.sin(sway*1.8);
+   g.fillStyle='#f3c42b28';g.fillRect(x-4,y-4,10,10);
+   g.fillStyle='#eebb3380';g.fillRect(x-2,y-2,6,6);
+   g.fillStyle='#fffbd4';g.fillRect(x,y,2,2)
+  }else{
+   const tilt=Math.sin(sway)>0?1:-1,wide=Math.cos(sway*1.4)>.1?3:2;
+   g.fillStyle=foliage[kind][i%3];
+   g.fillRect(x,y-1,wide,2);g.fillRect(x+tilt,y,wide,2);
+   g.fillStyle=kind==='spring'?'#ffdeed':'#ffd384';g.fillRect(x,y-1,wide-1,1);
+   if(kind==='autumn'){g.fillStyle='#b56637';g.fillRect(x+tilt*2+1,y+2,1,1)}
+  }
+ }
+ g.globalAlpha=1
+}
+function weatherStart(){
+ clearTimeout(weatherId);
+ const page=weatherMode==='page';
+ document.body.classList.toggle('wideWeather',page);
+ $('grove').hidden=!page;
+ const paused=weatherMode==='off'||weatherMotion.matches||document.hidden||recording||busy||helper;
+ pageSky.hidden=!page||paused;
+ const scene=tab==='record'?$('micWeather'):tab==='timer'?$('weather'):null;
+ for(const cv of all('.weather'))if(paused||cv!==scene)cv.getContext('2d').clearRect(0,0,432,122);
+ if(paused||(!page&&!scene))return;
+ const g=scene?.getContext('2d');
+ // Both layers share one clock and go quiet together for timing cues.
+ const paintWeather=()=>{
+  if(recording||busy||helper||document.hidden)return;
+  const now=performance.now();
+  if(run&&run.end.some(t=>{const left=t-now;return left<=5500&&left>=-650})){
+   weatherId=setTimeout(paintWeather,250);return
+  }
+  if(page)paintSky(season,now/1000);
+  if(g)weatherFrame(g,season,now/1000);
+  weatherId=setTimeout(paintWeather,48)
+ };
+ paintWeather()
+}
+function renderSeason(){
+ const now=new Date();clockMonth=now.getMonth();
+ const newSeason=themeMode==='auto'?calendarSeason(clockMonth):themeMode;
+ const c=palettes[newSeason],root=document.documentElement;
+ if(newSeason!==season){
+  season=newSeason;
+  root.dataset.season=season;
+  for(const [key,value] of Object.entries({'day-ink':c.ink,'day-accent':c.accent,mint:c.bright,'day-cloud':c.base,night:c.sky[0],horizon:c.sky[1]}))root.style.setProperty('--'+key,value);
+  for(const cv of scenes)pixelRoute(cv,season);
+  drawGrove(season);
+ }
+ $('seasonBtn').innerHTML=seasonArt(season)+'<span>'+c.label+'</span><b aria-hidden="true"></b>';
+ $('seasonBtn').setAttribute('aria-label','Appearance · '+c.label+(themeMode==='auto'?' · Automatic':''));
+ $('seasonBtn').title='Theme, season & weather · '+c.effect;
+ for(const el of all('[data-choose]'))el.setAttribute('aria-pressed',String(el.dataset.choose===themeMode));
+ $('weatherMode').value=weatherMode;
+ set('seasonHint',weatherMotion.matches?'Motion is paused by your system’s Reduce Motion setting.':'Weather pauses before the beeps and during microphone use.');
+ weatherStart()
+}
+$('choices').innerHTML=['auto',...Object.keys(palettes)].map(k=>{
+ const name=k==='auto'?'Automatic':palettes[k].label;
+ const sub=k==='auto'?'Use my local calendar':palettes[k].effect;
+ return '<button data-choose="'+k+'" type="button">'+(k==='auto'?seasonArt('auto'):'<canvas width="432" height="84" aria-hidden="true"></canvas>')+'<span>'+name+'<small>'+sub+'</small></span></button>'
+}).join('');
+for(const btn of all('[data-choose]')){
+ const choice=btn.dataset.choose;
+ if(choice!=='auto')pixelRoute(btn.querySelector('canvas'),choice);
+ btn.onclick=()=>{themeMode=choice;storage.put('season',choice);renderSeason();$('appearance').close()}
+}
+for(const choice of all('input[name="colorMode"]')){
+ choice.checked=choice.value===colorMode;
+ choice.onchange=()=>{
+  colorMode=choice.value;applyColorMode();storage.put('colorMode',colorMode)
+ }
+}
+$('weatherMode').onchange=e=>{weatherMode=e.target.value;storage.put('weatherMode',weatherMode);renderSeason()};
+on('seasonBtn',()=>{if(helper)stopHelper();$('appearance').showModal()});
+function checkMonth(){if(!document.hidden&&clockMonth!==new Date().getMonth())renderSeason()}
+setInterval(checkMonth,60000);
+weatherMotion.addEventListener('change',renderSeason);
+document.addEventListener('visibilitychange',()=>{checkMonth();weatherStart()});
+window.addEventListener('pageshow',()=>{checkMonth();weatherStart()});
+renderSeason();
+</script></body></html>
