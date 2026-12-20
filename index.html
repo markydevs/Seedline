@@ -1,0 +1,32 @@
+---
+layout: null
+---
+{%- capture app -%}{% include_relative Seedline.html %}{%- endcapture -%}
+{%- capture hosted -%}
+{%- assign home = '/' | absolute_url -%}
+{%- assign preview = '/assets/seedline-preview.png' | absolute_url -%}
+<link rel="canonical" href="{{ home }}">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ '/assets/seedline.png' | relative_url }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
+<meta property="og:url" content="{{ home }}">
+<meta property="og:image" content="{{ preview }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Seedline’s Gen 4 RNG timer above a snowy Johto landscape">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ preview }}">
+<meta name="twitter:image:alt" content="Seedline’s Gen 4 RNG timer above a snowy Johto landscape">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Seedline",
+  "url": {{ home | jsonify }},
+  "image": {{ preview | jsonify }},
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "description": "Gen 4 RNG timer and seed verification for Pokémon HeartGold and SoulSilver."
+}
+</script>
+{%- endcapture -%}
+{{ app | replace: '<!-- Hosted metadata -->', hosted }}

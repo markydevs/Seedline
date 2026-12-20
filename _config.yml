@@ -1,0 +1,4 @@
+# Seedline.html supplies the app source. Serve a single canonical page at the site root.
+exclude:
+  - Seedline.html
+  - README.md
