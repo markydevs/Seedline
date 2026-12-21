@@ -99,6 +99,7 @@ input[type=number]{font-family:var(--mono)}
 #helperStats{display:grid;gap:7px}
 label.inline{display:flex;align-items:center;gap:8px;font-size:13px}label.inline select{width:auto;margin:0}
 footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12px;padding:18px 2px}
+footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}footer a:hover{color:var(--teal)}
 .fine{font-size:12px;color:var(--mut)}
 #delayHit{margin:0;width:100%;flex:1}
 .panel>.rule{margin-top:16px}
@@ -551,7 +552,7 @@ systemDark.addEventListener('change',applyColorMode);
 </div>
 </section>
 <section class="panel" hidden id="historyView"><div class="row split settingshead"><h2>Verified attempts</h2><button class="ghost" id="clear">Clear history</button></div><div id="history"></div></section>
-<footer><span id="local">Audio stays on this device · v1.0.0</span><span id="foot"></span></footer>
+<footer><span><span id="local">Audio stays on this device · v1.0.1</span> · <a href="https://github.com/markydevs/Seedline" target="_blank" rel="noopener noreferrer">GitHub</a></span><span id="foot"></span></footer>
 </main>
 <dialog id="appearance" aria-labelledby="seasonTitle"><div class="row split dialogHead"><h2 id="seasonTitle">Appearance</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
 <div class="stack">
@@ -581,11 +582,11 @@ systemDark.addEventListener('change',applyColorMode);
 <div id="wildSettings" class="stack" hidden>
 <div class="fields">
 <label>Synchronize nature<select id="wildLead"><option value="none">No lead effect</option></select></label>
-<label>Sweet Scent offset<select id="wildOffset"><option value="0">0 advances</option><option value="1">1 advance</option><option value="2">2 advances</option></select></label>
+<label>Extra advances before encounter<select id="wildOffset"><option value="0">0 advances (normal)</option><option value="1">1 advance</option><option value="2">2 advances</option></select></label>
 </div>
 <label>Encounter slots (optional)<input id="wildSlots" type="text" placeholder="e.g. 0, 1, 4" maxlength="40" spellcheck="false"></label>
 <div class="fine">Use PokeFinder's 0–11 land slots for your location and time. Leave blank for any slot.</div>
-<div class="fine">Target advance is the encounter advance. Seedline subtracts the Sweet Scent offset when counting cries. Adjust after a test encounter.</div>
+<div class="fine">Normal HGSS land Sweet Scent encounters use 0 extra advances. Stop on the target advance. Only increase this if a test encounter confirms extra RNG advances before the encounter.</div>
 <div class="info" id="wildPreview"></div>
 </div>
 <div class="fine" id="methodHint">Both IDs enable nearby shiny checks for the selected encounter.</div>
@@ -605,7 +606,7 @@ systemDark.addEventListener('change',applyColorMode);
 <details><summary>Chatot setup &amp; missed cries</summary>
 <p>Use Chatter to record the <a href="https://www.pokemonrng.com/chatot-pitch-finder/" rel="noopener noreferrer" target="_blank">Low reference sound</a> on both Chatot. Keep the console near the mic and space cries about 0.6 seconds apart.</p>
 <p>For a recovered match, check the switch count. Inferred cries are sequence estimates. An ending match uses the last consecutive cries when earlier readings are unclear. Confirm the last cry was captured. Continue recording to verify later advances on the same seed. A nearby shiny is tracked for this attempt. After restarting the game, select New attempt to return to the timer, or New Chatot check to stay on this screen (for example, when using an external timer).</p></details>
-<details><summary>Wild encounters</summary><p>For land encounters in HGSS, choose Method K · Wild (Land). Select your lead's Synchronize nature or No lead effect. Enter your target encounter advance and test the Sweet Scent offset. Set encounter slots using PokeFinder for the area and time; Seedline predicts slot, IVs, nature and shininess, not the species. No fishing, surfing, special encounters or other lead effects are modeled.</p></details>
+<details><summary>Wild encounters</summary><p>For normal land encounters in HGSS, choose Method K · Wild (Land). Select your lead's Synchronize nature or No lead effect. With 0 extra advances, stop on the target advance and use Sweet Scent without moving. If NPCs or other events advance the RNG, identify the encounter you actually hit before adjusting the extra advances. Set encounter slots using PokeFinder for the area and time; Seedline predicts slot, IVs, nature and shininess, not the species. No fishing, surfing, special encounters or other lead effects are modeled.</p></details>
 <details><summary>3DS Helper &amp; calibration</summary><p>Start the helper and hold OK on the 3DS. On a tick, release OK and press Space together. If you miss the 100 ms window, try the next tick.</p>
 <p>A verified match fills Delay hit. If you keep missing in the same direction, review the adjustment and select Calibrate.</p></details>
 </div></div></dialog>
@@ -955,7 +956,7 @@ function parseWildSlots(value){
  if(!/^(?:[0-9]|1[01])(?:\s*,\s*(?:[0-9]|1[01]))*$/.test(text))return null;
  return [...new Set(text.split(',').map(Number))]
 }
-function wildOffset(p){return [0,1,2].includes(Number(p.wildOffset))?Number(p.wildOffset):1}
+function wildOffset(p){return [0,1,2].includes(Number(p.wildOffset))?Number(p.wildOffset):0}
 function wildFromState(state,p){
  let s=state;
  const rand=()=>{s=next(s);return s>>>16};
@@ -1009,10 +1010,18 @@ function localDate(){
  const d=new Date();
  return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())
 }
-const initial={console:'DS',delay:600,second:50,cd:500,cs:14,min:14000,offset:0,beeps:6,volume:55,date:localDate(),clock:'12:00',actual:50,goal:20,tid:'',sid:'',method:'K',wildLead:'none',wildSlots:'',wildOffset:1,auto:true,configured:false};
+const initial={console:'DS',delay:600,second:50,cd:500,cs:14,min:14000,offset:0,beeps:6,volume:55,date:localDate(),clock:'12:00',actual:50,goal:20,tid:'',sid:'',method:'K',wildLead:'none',wildSlots:'',wildOffset:0,wildOffsetRevision:1,auto:true,configured:false};
+function legacyWildOffset(saved){
+ return !saved.wildOffsetRevision&&Number(saved.wildOffset)===1
+}
 function loadSettings(saved){
  // Older versions stored the hunt without a setup flag.
- return {...initial,configured:!!saved.date,...saved}
+ const settings={...initial,configured:!!saved.date,...saved};
+ // v1.0.0 defaulted to +1 even for ordinary HGSS land Sweet Scent.
+ // Review any previously calibrated extra advances in Setup.
+ if(legacyWildOffset(saved))settings.wildOffset=0;
+ settings.wildOffsetRevision=1;
+ return settings
 }
 function seedTime(seed,settings){
  const year=Number(settings.date.slice(0,4)),hour=(seed>>>16)&255,delay=(seed&65535)-(year-2000);
@@ -1542,7 +1551,8 @@ function pixelRoute(cv,season){
  for(let [x,n] of [[0,60],[26,40],[52,24],[380,20],[404,37],[431,63]])tree(x,87,n);
 }
 const storage={get(k,f){try{return JSON.parse(localStorage.getItem('seedline1.'+k))??f}catch{return f}},put(k,v){try{localStorage.setItem('seedline1.'+k,JSON.stringify(v))}catch{$('local').textContent='Settings are temporary in this browser'}}};
-let p=loadSettings(storage.get('settings',{})),log=storage.get('attempts',[]),timing,tab='timer',run=null,helper=false,rollback=null,hold=null,recording=null,busy=false,helperStart=0,gate=0,tickAt=0,notifyId,ctx,liveNodes=[],lock;
+const savedSettings=storage.get('settings',{});
+let p=loadSettings(savedSettings),log=storage.get('attempts',[]),timing,tab='timer',run=null,helper=false,rollback=null,hold=null,recording=null,busy=false,helperStart=0,gate=0,tickAt=0,notifyId,ctx,liveNodes=[],lock;
 let timerDone=false,curStage=-1,curBeat=-1,raf=0;
 const fmt=ms=>(ms/1000).toFixed(3)+' s';
 const sign=n=>n>0?'+'+n:String(n);
@@ -2385,6 +2395,7 @@ function phoneHandoff(unique){
  $('details').hidden=true;showAdvanceCount(0,sync,attemptPlan);$('record').innerHTML=icon('mic')+'Continue'
 }
 initAtlas();refresh();startLabel();
+if(legacyWildOffset(savedSettings)&&p.method==='KW')notify('Wild encounter offset corrected to 0. Review extra advances in Setup if previously calibrated.');
 const weatherMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const calendarSeason=month=>['winter','spring','summer','autumn'][Math.floor(((month+1)%12)/3)];
 let themeMode=storage.get('season','auto'),weatherMode=storage.get('weatherMode',storage.get('animate',true)?'page':'off'),season='',weatherId=0,clockMonth=-1;
