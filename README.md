@@ -2,6 +2,8 @@
 
 A browser-based Gen 4 RNG timer and seed verification tool for Pokémon HeartGold and SoulSilver.
 
+**[Open Seedline](https://markydevs.github.io/Seedline/)**
+
 ## Getting started
 
 1. Open **Setup** to enter your hunt and console settings.
@@ -17,3 +19,7 @@ Settings and attempt history are stored in the browser. Opening the file in anot
 ## Project structure
 
 `Seedline.html` contains the app and opens directly in a browser. For GitHub Pages, Jekyll builds `index.html` from that same file and adds the hosted icons, canonical URL, and link preview.
+
+Run the wild encounter regression test with `node tests/wild-offset.test.cjs`.
+
+Seedline is an unofficial fan-made utility and is not affiliated with Nintendo, Game Freak, or The Pokémon Company.

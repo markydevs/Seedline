@@ -2,3 +2,4 @@
 exclude:
   - Seedline.html
   - README.md
+  - tests
