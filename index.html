@@ -29,4 +29,10 @@ layout: null
 }
 </script>
 {%- endcapture -%}
-{{ app | replace: '<!-- Hosted metadata -->', hosted }}
+{%- capture analytics -%}
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a63191205d754fce9be8b5585c37a24f"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+{%- endcapture -%}
+{{ app | replace: '<!-- Hosted metadata -->', hosted | replace: "script-src 'unsafe-inline' blob:;", "script-src 'unsafe-inline' blob: https://static.cloudflareinsights.com/beacon.min.js;" | replace: "connect-src 'none'", "connect-src https://cloudflareinsights.com/cdn-cgi/rum" | replace: '</body>', analytics }}
