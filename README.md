@@ -1,20 +1,32 @@
 # Seedline
 
-A browser-based Gen 4 RNG timer and seed verification tool for Pokémon HeartGold and SoulSilver.
+Seedline is a browser-based Gen 4 RNG timer and seed checker for Pokémon HeartGold and SoulSilver.
 
 **[Open Seedline](https://markydevs.github.io/Seedline/)**
 
+![Seedline in winter dark mode with six timing cues, the 3DS helper, and both countdowns](assets/screenshots/timer.webp)
+
 ## Getting started
 
-1. Open **Setup** to enter your hunt and console settings.
-2. Use **Practice** to preview the cues. For a 3DS, start the helper when you're ready to sync the clock.
-3. Use **Chatot**, **Roamers**, or **Calls** to check your attempt. **Retry timer** returns to the setup screen without starting a countdown.
+1. Open **Setup** and enter your target and console settings.
+2. Select **Practice** to hear the cues. On a 3DS, use **Start 3DS Helper** to sync the clock with the timer.
+3. Launch the game on the last beep of the first countdown. Press **Continue** on the last beep of the second.
+4. Check your seed with **Roamers**, **Chatot**, or **Calls**. If you miss, **Retry timer** waits for you to start again.
 
-Click the season button to change the theme, season, or weather.
+Use the season menu to change the scenery, adjust the weather, or switch between light and dark modes.
+
+## Checking a seed
+
+In this example, Raikou on Route 38 and Entei on Route 44 match five possible seeds. Twelve Chatot cries confirm `80090B73`. With two advances from the roamers, you're at **14 of 48** with **34 cries left**.
+
+<p align="center">
+  <a href="assets/screenshots/roamers.webp"><img src="assets/screenshots/roamers.webp" width="49%" alt="Johto map showing Raikou on Route 38 and Entei on Route 44"></a>
+  <a href="assets/screenshots/chatot.webp"><img src="assets/screenshots/chatot.webp" width="49%" alt="Chatot analyzer matching 12 cries to advances 3–14 on seed 80090B73, with 34 cries left"></a>
+</p>
 
 ## Local data
 
-Settings and attempt history are stored in the browser. Opening the file in another browser or moving it to a new path may give you separate settings. Chatot audio is processed locally. You can record with microphone permission or open an existing recording.
+Seedline saves settings and attempt history in your browser. Switching browsers or moving the local file may give you separate settings. Record Chatot with your microphone or open an audio file. Seedline processes the audio on your device.
 
 ## Project structure
 
