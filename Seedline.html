@@ -552,7 +552,7 @@ systemDark.addEventListener('change',applyColorMode);
 </div>
 </section>
 <section class="panel" hidden id="historyView"><div class="row split settingshead"><h2>Verified attempts</h2><button class="ghost" id="clear">Clear history</button></div><div id="history"></div></section>
-<footer><span><span id="local">Audio stays on this device · v1.0.0</span> · <a href="https://github.com/markydevs/Seedline" target="_blank" rel="noopener noreferrer">GitHub</a></span><span id="foot"></span></footer>
+<footer><span><span id="local">Audio stays on this device · v1.0.1</span> · <a href="https://github.com/markydevs/Seedline" target="_blank" rel="noopener noreferrer">GitHub</a></span><span id="foot"></span></footer>
 </main>
 <dialog id="appearance" aria-labelledby="seasonTitle"><div class="row split dialogHead"><h2 id="seasonTitle">Appearance</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
 <div class="stack">
@@ -605,7 +605,8 @@ systemDark.addEventListener('change',applyColorMode);
 <details><summary>Irwin &amp; Elm phone calls</summary><p>Register Juggler Irwin on Route 35. After Continue, check any active roamers and call Irwin without moving around. Enter each response (E, K or P). Calls uses the same RNG sequence for Elm, but Elm requires showing him a hatched Togepi, visiting Kanto and having Pokérus registered at a Pokémon Center.</p><p>Irwin is unavailable for verification during the Goldenrod Radio Tower takeover. Phone calls are not available in every area. An identified seed is unique only within your search range; each call consumes one advance.</p><p class="small"><a href="https://www.pokemonrng.com/hgss-save-preparation/" target="_blank" rel="noopener noreferrer">Phone call prerequisites</a> · <a href="https://www.smogon.com/ingame/rng/dpphgss_rng_part2" target="_blank" rel="noopener noreferrer">Verification guide</a></p></details>
 <details><summary>Chatot setup &amp; missed cries</summary>
 <p>Use Chatter to record the <a href="https://www.pokemonrng.com/chatot-pitch-finder/" rel="noopener noreferrer" target="_blank">Low reference sound</a> on both Chatot. Keep the console near the mic and space cries about 0.6 seconds apart.</p>
-<p>For a recovered match, check the switch count. Inferred cries are sequence estimates. An ending match uses the last consecutive cries when earlier readings are unclear. Confirm the last cry was captured. Continue recording to verify later advances on the same seed. A nearby shiny is tracked for this attempt. After restarting the game, select New attempt to return to the timer, or New Chatot check to stay on this screen (for example, when using an external timer).</p></details>
+<p>Skipped ahead? Record 8 clear cries in a row if you have room. Seedline can search up to 1,500 advances ahead. A recovered match marks gaps in the pitch list. Check the switch count and make sure the final cry was captured. If only the seed matches, your current advance is still unknown.</p>
+<p>Use Continue recording for the same attempt. After restarting the game, choose New attempt to return to the timer or New Chatot check to stay here.</p></details>
 <details><summary>Wild encounters</summary><p>For normal land encounters in HGSS, choose Method K · Wild (Land). Select your lead's Synchronize nature or No lead effect. With 0 extra advances, stop on the target advance and use Sweet Scent without moving. If NPCs or other events advance the RNG, identify the encounter you actually hit before adjusting the extra advances. Set encounter slots using PokeFinder for the area and time; Seedline predicts slot, IVs, nature and shininess, not the species. No fishing, surfing, special encounters or other lead effects are modeled.</p></details>
 <details><summary>3DS Helper &amp; calibration</summary><p>Start the helper and hold OK on the 3DS. On a tick, release OK and press Space together. If you miss the 100 ms window, try the next tick.</p>
 <p>A verified match fills Delay hit. If you keep missing in the same direction, review the adjustment and select Calibrate.</p></details>
@@ -744,7 +745,14 @@ function readFrames(rec){
 function detected(rec){
  const primary=group(rec.frames),secondary=quietGroups(rec.longFrames||[]);
  const merged=combine(primary,secondary);
- Object.defineProperties(merged,{primary:{value:primary},secondary:{value:secondary}});
+ // Short, stable fragments can corroborate a gap, but never count as cries.
+ const hints=[];
+ for(let i=2;i<rec.frames.length;i++){
+  const a=rec.frames[i-2],b=rec.frames[i-1],c=rec.frames[i];
+  if(Math.min(a.s,b.s,c.s)>=11.5&&Math.max(a.f,b.f,c.f)-Math.min(a.f,b.f,c.f)<2)
+   hints.push({t:b.t,f:(a.f+b.f+c.f)/3})
+ }
+ Object.defineProperties(merged,{primary:{value:primary},secondary:{value:secondary},hints:{value:hints}});
  return merged
 }
 // Suppress audio above the analysis Nyquist limit before reducing the rate.
@@ -798,8 +806,9 @@ function match(cries,target,lo=0,hi=80,locked=false){
   let s=seed;
   for(let i=0;i<hi+n;i++){s=next(s);a[i]=hz(s)}
   for(let k=lo;k<=hi;k++){
-   let e=0, mx=0;
-   for(let j=0;j<n;j++){
+   let mx=Math.abs(x[0]-a[k]),e=mx*mx;
+   if(best.length===2&&e>=best[1].e)continue;
+   for(let j=1;j<n;j++){
     let v=Math.abs(x[j]-a[k+j]);e+=v*v;mx=Math.max(v,mx);
     if(best.length===2&&e>=best[1].e)break;
    }
@@ -855,10 +864,10 @@ function checkSequence(cries,target,lo=0,hi=80,locked=false){
 
 // A clean ending establishes the current RNG position even when earlier
 // audio contains missed cries or false detections. Leave that prefix unmapped.
-function matchSuffix(cries,target,prior=null){
+function matchSuffix(cries,target,prior=null,range=80){
  const n=cries.length;
- if(n<10||n>180)return null;
- const start=n-8,lo=prior?.end??0,hi=lo+80+start+8;
+ if(n<9||n>180)return null;
+ const start=n-8,lo=prior?.end??0,hi=lo+range+start+8;
  const anchor=match(cries.slice(start),prior?.seed??target,lo,hi,!!prior);
  // Stricter than an ordinary match because the prefix was inconclusive.
  if(!anchor?.ok||anchor.rms>.85||anchor.mx>1.8||anchor.gap<3)return null;
@@ -876,6 +885,59 @@ function matchSuffix(cries,target,prior=null){
  });
  return {...anchor,k,e,mx,rms:Math.sqrt(e/(n-first)),suffix:true,suffixStart:first,
   mapped,expected:mapped.map(j=>j===null?null:expected[j-1])}
+}
+
+// Search beyond the usual starting window only after the fast checks fail.
+// Establish the seed independently of all gap estimates.
+function recoverCries(cries,target,prior){
+ const n=cries.length,lo=prior?.end??0,range=1500;
+ if(n<8||n>180)return null;
+ // The live worker sees the same opening repeatedly. Reuse a search only
+ // while all eight measurements, seed and starting position are identical.
+ const start=cries.slice(0,8),seed=prior?.seed??target;
+ const key=[seed,lo,!!prior,...start.map(v=>v.f)].join('/');
+ if(recoverCries.cache?.key!==key)
+  recoverCries.cache={key,anchor:match(start,seed,lo,lo+range,!!prior)};
+ const {anchor}=recoverCries.cache;
+ if(!anchor?.ok||anchor.rms>.85||anchor.mx>1.8||anchor.gap<3)
+  return matchSuffix(cries,target,prior,range);
+ const k=anchor.k,partial={ok:false,partial:true,seed:anchor.seed,k,end:anchor.end};
+ // Require two measured pitches for each inferred one. Limit each gap
+ // to six missing advances, with 120 ms of tolerance for the window edges.
+ const maxMissed=Math.min(48,Math.floor(n/2));
+ const pitches=[];
+ let s=anchor.seed;
+ for(let j=1;j<=k+n+maxMissed;j++){s=next(s);if(j>k)pitches[j]=hz(s)}
+ // Keep every plausible alignment. Paths that merge remain ambiguous.
+ let paths=new Map([[anchor.end,{advance:anchor.end}]]);
+ for(let i=8;i<n;i++){
+  const after=new Map(),dt=cries[i].t-cries[i-1].t;
+  const steps=Number.isFinite(dt)?Math.min(7,Math.max(1,Math.floor((dt+.12)/.35))):1;
+  for(const prev of paths.values()){
+   for(let d=1;d<=steps;d++){
+    const j=prev.advance+d;
+    if(j>k+i+1+maxMissed||Math.abs(pitches[j]-cries[i].f)>1.8)continue;
+    after.set(j,{advance:j,prev,ambiguous:prev.ambiguous||after.has(j)})
+   }
+  }
+  if(!after.size)return partial;
+  paths=after
+ }
+ let path=paths.values().next().value;
+ if(paths.size!==1||path.ambiguous)return partial;
+ const end=path.advance,missing=end-k-n;
+ const mapped=cries.map((_,i)=>k+i+1);
+ for(let i=n-1;i>=8;i--){mapped[i]=path.advance;path=path.prev}
+ // A lone sound after a final gap could be noise. Require independent
+ // evidence of the immediately preceding pitch before trusting that end.
+ if(mapped[n-2]!==end-1&&!cries.hints?.some(h=>h.t>cries[n-2].end+.1&&
+    h.t<cries[n-1].t-.1&&Math.abs(h.f-pitches[end-1])<=1.8))return partial;
+ const expected=mapped.map(j=>pitches[j]);
+ const errors=expected.map((f,i)=>Math.abs(f-cries[i].f));
+ const rms=Math.sqrt(errors.reduce((sum,v)=>sum+v*v,0)/n);
+ if(rms>.85)return partial;
+ return {seed:anchor.seed,k,end,mapped,expected,rms,mx:Math.max(...errors),
+  ok:true,repair:missing>0,missing,good:n,extended:true}
 }
 
 // Locked searches express offsets relative to the confirmed seed. Convert
@@ -897,6 +959,7 @@ function analyzeCries(cries,target,prior=null){
   if(original?.ok){cries=cries.primary;cries.discarded=true;m=original}
  }
  if(!m?.ok){const suffix=matchSuffix(cries,target,prior);if(suffix)m=suffix}
+ if(!m?.ok)m=recoverCries(cries,target,prior)??m;
  if(m)Object.assign(m,relativeOffsets(m.seed,target));
  return {cries,m}
 }
@@ -904,6 +967,7 @@ function analyzeCries(cries,target,prior=null){
 function settledCries(cries,seconds){
  const firstOpen=cries.findIndex(v=>seconds-v.end<.23);
  const out=cries.slice(0,firstOpen<0?cries.length:firstOpen);
+ if(cries.hints)Object.defineProperty(out,'hints',{value:cries.hints});
  if(cries.primary){
   const primary=cries.primary.filter(v=>seconds-v.end>=.23&&out.length&&v.t<=out.at(-1).end);
   Object.defineProperty(out,'primary',{value:primary});
@@ -913,9 +977,11 @@ function settledCries(cries,seconds){
 function liveJob(cries,target,prior){
  // Structured cloning does not preserve shared array metadata reliably.
  // Retain the same references when serializing primary and merged readings.
- return {cries:Array.from(cries),primary:cries.primary||null,target,prior:prior?{seed:prior.seed,end:prior.end}:null}
+ const hints=cries.length>=8?cries.hints?.filter(h=>h.t>cries.at(-2).end&&h.t<cries.at(-1).t):null;
+ return {cries:Array.from(cries),primary:cries.primary||null,hints,target,prior:prior?{seed:prior.seed,end:prior.end}:null}
 }
 function runLiveJob(job){
+ if(job.hints)Object.defineProperty(job.cries,'hints',{value:job.hints,configurable:true});
  if(job.primary)Object.defineProperty(job.cries,'primary',{value:job.primary,configurable:true});
  return analyzeCries(job.cries,job.target,job.prior)
 }
@@ -1881,7 +1947,7 @@ function buttons(more,hit,next=null){
 function showAdvanceCount(n,position=null,plan=null,provisional=false){
  const confirmed=position??sync,goal=plan??attemptPlan;
  if(confirmed){
-  set('cryCount',(provisional?'Est. advance ':'Advance ')+advanceLabel(confirmed.end,goal));
+  set('cryCount',(confirmed.missing?'Last match ':provisional?'Est. advance ':'Advance ')+advanceLabel(confirmed.end,goal));
   $('clipCount').hidden=false;
   set('clipCount',n+' '+(n===1?'cry':'cries')+' detected this clip'+(provisional?' · confirm count':''));
  }else{
@@ -1920,8 +1986,10 @@ function report(cries,previewPlan=null){
   }
  }
  if(!m?.ok){
-  const reason=n<(locked?3:6)?'Too few clear cries.':n>180?'Clip too long.':'No clear match.';
-  $('result').innerHTML='<h2 class="amber">Unverified · stay in the menu</h2><p>'+reason+' Check the target and count every switch.</p><p class="small">'+(locked?'Last confirmed advance was '+sync.end+'. ':'')+'Record 8 more only if the target is far enough away. Otherwise, review the clip or restart.</p>';
+  const reason=m?.partial?'The first 8 cries match seed '+hex(m.seed)+' at advances '+(m.k+1)+'–'+m.end+'. Later pitches leave your current advance uncertain.':
+   !n?'No reference tones detected. Check that both Chatot play the Low reference sound and move the console closer to the mic.':
+   n<(locked?3:8)?'Too few clear cries for a wider search.':n>180?'Clip too long.':'No clear match. Check the target and count every switch.';
+  $('result').innerHTML='<h2 class="amber">'+(m?.partial?'Seed found · position uncertain':'Unverified · stay in the menu')+'</h2><p>'+reason+'</p><p class="small">'+(locked?'Last confirmed advance was '+sync.end+'. ':'')+'Record 8 more only if the target is far enough away. Otherwise, review the clip or restart.</p>';
   showPitches(cries,null);buttons(!!sync,true);return
  }
  const hit=p.delay+m.d;
@@ -1935,13 +2003,13 @@ function report(cries,previewPlan=null){
 function renderVerified(cries,m,locked,previousEnd){
  const plan=attemptPlan,n=cries.length,target=m.seed===timing.seed,hit=p.delay+m.d,remaining=remainingFor(plan,m.end);
  const second=p.actual+m.t,hitTime=second>=0&&second<60?p.clock+':'+two(second):'Check minute boundary';
- const title=goalTitle(plan,m.end);
- let desc=advanceInstruction(plan,m.end);
+ const title=m.missing?'Last matched advance '+m.end:goalTitle(plan,m.end);
+ let desc=m.missing?'<p class="info warn">Confirm '+(m.end-m.k)+' switches in this clip and check that the cry at '+cries.at(-1).t.toFixed(2)+' s was your last.</p>':advanceInstruction(plan,m.end);
  if(p.method==='KW'&&plan.encounterAdvance!=null)desc+='<p class="info"><b>'+shinySummary(plan)+'</b><br>Wild (land) · '+(p.wildLead==='none'?'No lead effect':p.wildLead+' Synchronize')+'. Confirm species by slot and calibrate the Sweet Scent offset.</p>';
  else if(plan.kind==='nearby')desc+='<p class="info"><b>'+shinySummary(plan)+'</b><br>Tracking this attempt only. Method '+p.method+' · '+(p.method==='K'?'no lead effect':'gift')+'.</p>';
  if(!target)desc+='<p class="small">Original target missed · '+hitTime+' ('+sign(m.t)+' s) · Delay '+sign(m.d)+'.</p>';
- showAdvanceCount(n,m,plan);
- if(m.repair){
+ showAdvanceCount(n,m,plan,!!m.missing);
+ if(m.repair&&!m.missing){
   const notes=[];
   if(m.shift===-1)notes.push('Ignored an extra sound at '+cries[m.cut].t.toFixed(2)+' s.');
   if(m.shift===1)notes.push('One missed cry inferred at advance '+(m.k+m.cut+1)+'.');
@@ -1955,13 +2023,14 @@ function renderVerified(cries,m,locked,previousEnd){
    +'Confirm the last cry was recorded before using this advance.</p>'
  }
  const longCount=cries.filter((v,i)=>v.soft&&m.mapped?.[i]!==null).length;
- if(longCount)desc+='<p class="info" style="margin-top:12px">Detected '+longCount+' faint '+(longCount===1?'cry':'cries')+'. Check the marked pitches.</p>';
+ if(longCount&&!m.missing)desc+='<p class="info" style="margin-top:12px">Detected '+longCount+' faint '+(longCount===1?'cry':'cries')+'. Check the marked pitches.</p>';
  desc+=roamerAudioNote(m);
  if(cries.discarded)desc+='<p class="info warn">Extra sound detected. Check the switch count.</p>';
  const extra=remaining!==null&&remaining<0?nearby(m.seed,m.end,p):null;
  if(extra)desc+='<p class="small">Next shiny · '+(extra.encounterAdvance!=null?'encounter '+extra.encounterAdvance+' (stop at '+extra.k+'), slot '+extra.slot:'advance '+extra.k)+' (+'+(extra.k-m.end)+'), '+extra.nature+'.</p>';
- const green=remaining!==null&&remaining>=0&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)));
- $('result').innerHTML='<h2 class="'+(green?'green':'amber')+'">'+title+'</h2><div class="metrics"><div><small>Seed hit</small><b>'+hex(m.seed)+'</b></div><div><small>Advance</small><b>'+advanceLabel(m.end,plan)+'</b></div><div><small>Delay hit</small><b>'+hit+'</b></div></div><p>'+desc+'</p><p class="small">Matched advances '+(m.k+1)+'–'+m.end+' · '+(m.end-m.k)+' cries. '+(locked&&!m.suffix&&m.k!==previousEnd?'Check for extra switches before this clip.':'')+'</p>';
+ const green=!m.missing&&remaining!==null&&remaining>=0&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)));
+ const spanLabel=m.missing?n+' detected · '+m.missing+' inferred':(m.end-m.k)+' cries';
+ $('result').innerHTML='<h2 class="'+(green?'green':'amber')+'">'+title+'</h2><div class="metrics"><div><small>Seed hit</small><b>'+hex(m.seed)+'</b></div><div><small>Advance</small><b>'+advanceLabel(m.end,plan)+'</b></div><div><small>Delay hit</small><b>'+hit+'</b></div></div><p>'+desc+'</p><p class="small">Advances '+(m.k+1)+'–'+m.end+' · '+spanLabel+'. '+(locked&&!m.suffix&&m.k!==previousEnd?'Check for extra switches before this clip.':'')+'</p>';
  buttons(true,true,extra?()=>{attemptPlan={...extra,seed:m.seed,kind:'nearby'};renderVerified(cries,m,locked,previousEnd)}:null);
  showPitches(cries,m);$('record').innerHTML=icon('mic')+'Continue';
 }
@@ -1974,6 +2043,12 @@ function showPitches(cries,m){
   return '<tr'+(early||extra||weak?' class="amber"':'')+'><td>'+advance+'</td><td>'+v.t.toFixed(2)+' s</td><td>'+v.f.toFixed(1)+' Hz'+(v.soft?' <small>· 220 ms</small>':'')+(weak?' *':'')+'</td><td>'+(early?'Unverified':m&&!extra?m.expected[i].toFixed(1)+' Hz':'—')+'</td></tr>'
  });
  if(m?.shift===1)rows.splice(m.cut,0,'<tr class="amber"><td>'+(m.k+m.cut+1)+'</td><td>—</td><td>Missed</td><td>Inferred</td></tr>');
+ if(m?.missing){
+  for(let i=m.mapped.length-1;i>0;i--){
+   for(let j=m.mapped[i]-1;j>m.mapped[i-1];j--)
+    rows.splice(i,0,'<tr class="amber"><td>'+j+'</td><td>—</td><td>Missed</td><td>Inferred</td></tr>')
+  }
+ }
  $('pitchList').innerHTML='<table><tr><th>'+(m?'Advance':'Cry')+'</th><th>Time</th><th>Measured</th><th>Expected</th></tr>'+rows.join('')+'</table>'
 }
 function prepare(){
@@ -2008,7 +2083,7 @@ document.addEventListener('dragover',e=>e.preventDefault());document.addEventLis
 function liveWorkerSource(){
  return 'const origin='+origin+',span='+span+';\n'
   +'const next='+next.toString()+';\nconst hz='+hz.toString()+';\n'
-  +[match,checkSequence,matchSuffix,relativeOffsets,analyzeCries,runLiveJob].map(f=>f.toString()).join('\n')
+  +[match,checkSequence,matchSuffix,recoverCries,relativeOffsets,analyzeCries,runLiveJob].map(f=>f.toString()).join('\n')
   +'\nself.onmessage=e=>{self.postMessage(runLiveJob(e.data))};'
 }
 function cancelLive(rec){
@@ -2040,20 +2115,22 @@ function paintLive(rec,{cries,m}){
   if(good)rec.livePlan=plan;
   rec.liveMatch=m;rec.liveShort=short;
   const remaining=remainingFor(plan,m.end),warning=short||m.repair||m.suffix;
-  headline=goalTitle(plan,m.end);
+  headline=m.missing?'Last matched advance '+m.end:goalTitle(plan,m.end);
   color=remaining!==null&&remaining>=0&&!warning&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)))?'green':'amber';
   if(short)detail='Short continuation · confirm the switch count.';
   else if(m.suffix)detail=(m.end-m.k)+' consecutive cries match. Confirm the final cry before advancing.';
+  else if(m.missing)detail='Check for missed cries. Confirm '+(m.end-m.k)+' switches before continuing.';
   else if(m.repair)detail='Recovered match · confirm the switch count.';
   else detail=advanceInstruction(plan,m.end);
   const nearbyNote=shinySummary(plan);
   if(nearbyNote)detail+='<p class="small">'+nearbyNote+'</p>';
   metrics='<div class="metrics"><div><small>Seed hit</small><b>'+hex(m.seed)+'</b></div><div><small>Checked advance</small><b>'+advanceLabel(m.end,plan)+'</b></div><div><small>Delay hit</small><b>'+(p.delay+m.d)+'</b></div></div>';
-  showAdvanceCount(recent.length,m,plan,short)
+  showAdvanceCount(recent.length,m,plan,short||!!m.missing)
  }else{
   // Keep displaying the last confirmed position while the next clip is unclear.
   rec.liveMatch=null;rec.liveShort=false;
   if(sync){headline=cries.length<3?'Waiting for a clear continuation':'No clear continuation';detail='Last confirmed advance '+sync.end+'.'}
+  if(m?.partial){headline='Seed '+hex(m.seed)+' · position uncertain';detail='The first 8 cries match. Pause to check the remaining pitches.'}
   showAdvanceCount(recent.length)
  }
  rec.liveTitle=headline;rec.liveColor=color;
