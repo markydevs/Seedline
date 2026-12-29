@@ -26,6 +26,15 @@ In this example, Raikou on Route 38 and Entei on Route 44 match five possible se
 
 If you skipped ahead, record eight consecutive cries when you have room. Seedline searches up to 1,500 advances ahead. Check the pitch list for inferred cries and confirm that the last matched cry was your final switch.
 
+## Day Care eggs (HGSS)
+
+Choose **Setup → Egg · Day Care**. Deposit compatible parents without held items, first A and then B. The search uses your selected game date and in-game second. If you consistently hit odd or even delays, choose that parity under **Search settings**.
+
+1. **First egg** — Save before an egg is waiting. Choose the offspring, nature, ability and gender. Enter both IDs for shiny searches or different-language parents. Select **Find first egg**, then **Save hunt**. Hit the seed and verify it promptly. Chatot and Irwin track the field RNG separately from egg generation. Avoid Joey calls and incoming calls. Bike until the first egg is ready and save facing the Day-Care Man. Test-hatch it to check the traits, then reset without saving.
+2. **Pickup IVs** — With that same egg waiting, select **Set up pickup**. Enter parent IVs in deposit order. Leave unknown parent IVs blank and clear any target IV you don't care about. Select **Find pickup seed** and **Save hunt**. Hit this second seed and check your current advance. Stop at the displayed pickup advance and take the egg immediately. NPC movement may shift the pickup. If the IVs miss, reset without saving to retry.
+
+Scyther and Larvitar have presets. **Custom** uses the offspring's gender ratio and ability slot for ordinary, fixed-species eggs. The first stage targets egg advance 0. Held-item effects and split-species eggs are unsupported. Plan egg moves through the parents in game.
+
 ## Local data
 
 Seedline saves settings and attempt history in your browser. Switching browsers or moving the local file may give you separate settings. Record Chatot with your microphone or open an audio file. Seedline processes the audio on your device.
@@ -34,6 +43,6 @@ Seedline saves settings and attempt history in your browser. Switching browsers 
 
 `Seedline.html` contains the app and opens directly in a browser. For GitHub Pages, Jekyll builds `index.html` from that same file and adds the hosted icons, canonical URL, and link preview.
 
-Run the regression tests with `node tests/wild-offset.test.cjs` and `node tests/chatot-recovery.test.cjs`.
+Run the regression tests with `node tests/wild-offset.test.cjs`, `node tests/chatot-recovery.test.cjs` and `node tests/egg.test.cjs`.
 
 Seedline is an unofficial fan-made utility and is not affiliated with Nintendo, Game Freak, or The Pokémon Company.

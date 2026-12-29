@@ -398,6 +398,28 @@ body[data-tab="record"] #timerOptions .settingshead{margin-bottom:8px}
 [data-theme=dark] dialog,[data-theme=dark] #toast{border:1px solid var(--line)}
 [data-theme=dark] dialog::backdrop{background:#01040bb8}
 [data-theme=dark] dialog p{color:var(--mut)}
+
+#eggSetup{display:grid;gap:12px;min-width:0}
+#eggSetup :is(details,.stack){margin:0}
+#eggSetup .stack{gap:12px}
+#eggSetup .fields{row-gap:10px}
+#eggLimits .fields{margin:8px 0}
+#eggStatus:empty{display:none}
+#eggGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;font-size:12px}
+#eggGrid strong{grid-column:1/-1;text-align:left;margin-top:4px}
+#eggGrid input{padding:4px 0;text-align:center;margin:0;appearance:textfield;-moz-appearance:textfield}
+#eggGrid input::-webkit-inner-spin-button{appearance:none}
+#eggPrediction,#eggSummary{white-space:pre-line;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#eggPanel{margin-bottom:14px}
+#eggPanel .row{margin-bottom:5px}
+#eggPanel button{white-space:normal}
+#hunt.eggMode{grid-template-columns:minmax(0,1fr)}
+
+#hunt.eggMode #preview,#hunt.eggMode #saveRowHunt{order:2}
+#hunt.eggMode #seedEntry{order:-1}
+#hunt.eggMode .fields label{min-width:0}
+@media(max-width:420px){#hunt.eggMode{padding:15px}#hunt.eggMode button{padding-inline:8px}#eggGrid{gap:4px}}
+
 </style>
 <script id="themeInit">
 // Resolve the preference before first paint, even when browser storage is blocked.
@@ -432,7 +454,7 @@ systemDark.addEventListener('change',applyColorMode);
 <main class="wrap">
 <div class="row split overview"><div><h1 id="title">Gen 4 timer</h1><p class="sub" id="subtitle">HeartGold &amp; SoulSilver</p></div>
 <div class="row context">
-<div><span>Target seed</span><b id="seed"></b></div><div><span>Target advance</span><b id="goalLabel"></b></div><div><span>Set clock to</span><b class="green" id="setTime"></b></div>
+<div><span>Target seed</span><b id="seed"></b></div><div><span id="goalCaption">Target advance</span><b id="goalLabel"></b></div><div><span>Set clock to</span><b class="green" id="setTime"></b></div>
 <button id="edit" title="Edit hunt" aria-label="Edit hunt" class="icon"><i data-i="edit"></i></button>
 </div></div>
 <div class="grid" id="dashboard">
@@ -493,6 +515,7 @@ systemDark.addEventListener('change',applyColorMode);
 </div>
 <div class="panel" id="timerOptions">
 <div class="row split settingshead"><h2>Timer settings</h2><button class="ghost" id="setup"><i data-i="sliders"></i>Setup</button></div>
+<section id="eggPanel" class="info" hidden><div class="row split wraprow"><b id="eggHeading"></b><button id="eggSwitch" class="ghost"></button></div><div id="eggSummary"></div></section>
 <details class="compactDetails" id="timerAdvanced" open><summary>Timing &amp; cues <span class="small" id="timingSummary"></span></summary><div class="advancedBody">
 <div class="fields">
 <label>Target delay<input id="delay" type="number" min="1" max="65000" data-config></label>
@@ -552,7 +575,7 @@ systemDark.addEventListener('change',applyColorMode);
 </div>
 </section>
 <section class="panel" hidden id="historyView"><div class="row split settingshead"><h2>Verified attempts</h2><button class="ghost" id="clear">Clear history</button></div><div id="history"></div></section>
-<footer><span><span id="local">Audio stays on this device · v1.0.1</span> · <a href="https://github.com/markydevs/Seedline" target="_blank" rel="noopener noreferrer">GitHub</a></span><span id="foot"></span></footer>
+<footer><span><span id="local">Audio stays on this device · v1.1.0</span> · <a href="https://github.com/markydevs/Seedline" target="_blank" rel="noopener noreferrer">GitHub</a></span><span id="foot"></span></footer>
 </main>
 <dialog id="appearance" aria-labelledby="seasonTitle"><div class="row split dialogHead"><h2 id="seasonTitle">Appearance</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
 <div class="stack">
@@ -564,21 +587,58 @@ systemDark.addEventListener('change',applyColorMode);
 <div id="choices" role="group" aria-label="Season"></div><label class="inline">Weather<select id="weatherMode"><option value="page">Whole page</option><option value="scene">Scene only</option><option value="off">Off</option></select></label><p id="seasonHint"></p></div></dialog>
 <dialog id="config" aria-labelledby="configTitle"><div class="row split dialogHead"><h2 id="configTitle">Hunt setup</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
 <form id="hunt" class="stack">
-<div><label for="pasteSeed">Gen 4 seed (optional)</label>
+<div id="seedEntry"><label for="pasteSeed">Gen 4 seed (optional)</label>
 <div class="row" style="gap:8px"><input type="text" id="pasteSeed" maxlength="10" placeholder="8 hex digits" spellcheck="false" style="font-family:var(--mono);margin:0;text-transform:uppercase"><button type="button" id="solve">Find time</button></div>
 <div class="fine" id="solveMsg">Uses the selected year and in-game second.</div></div>
 <div class="fields">
 <label>Console<select id="console"><option>3DS</option><option>DS</option><option>DS Lite</option><option>DSi</option></select></label>
-<label>Encounter<select id="method"><option value="K">Method K · Static</option><option value="KW">Method K · Wild (Land)</option><option value="1">Method 1 · Gift</option></select></label>
+<label>Encounter<select id="method"><option value="K">Method K · Static</option><option value="KW">Method K · Wild (Land)</option><option value="1">Method 1 · Gift</option><option value="egg">Egg · Day Care</option></select></label>
 <label>Game date<input id="date" type="date" min="2000-01-01" max="2099-12-31" required></label>
 <label>Target time<input id="clock" type="time" required></label>
 <label>Target delay<input id="huntDelay" type="number" min="1" max="65000" required></label>
 <label>Timer seconds<input id="huntSecond" type="number" min="0" max="59" step="0.001" required></label>
 <label>In-game second<input id="actual" type="number" min="0" max="59" required></label>
-<label>Target advance<input id="goal" type="number" min="0" max="1000000" required></label>
+<label><span id="advanceCaption">Target advance</span><input id="goal" type="number" min="0" max="1000000" required></label>
 <label>Trainer ID<input id="tid" type="number" min="0" max="65535" placeholder="Optional"></label>
 <label>Secret ID<input id="sid" type="number" min="0" max="65535" placeholder="Optional"></label>
 </div>
+<section id="eggSetup" hidden>
+<div class="atlasModes" role="group" aria-label="Egg stage">
+<button type="button" class="flex" id="heldStage">1 · First egg</button>
+<button type="button" class="flex" id="pickupStage">2 · Pickup IVs</button>
+</div>
+<div class="stack" id="eggHeld">
+<div class="fine">Deposit both parents without items. Save before an egg is waiting. Search uses the selected date and in-game second. No egg advances are needed.</div>
+<div class="fields">
+<label>Offspring<select id="eggSpecies"><option value="custom">Custom</option><option value="scyther">Scyther</option><option value="larvitar">Larvitar</option></select></label>
+<label>Nature<select id="eggNature"><option value="">Any</option></select></label>
+<label>Ability<select id="eggAbility"></select></label>
+<label>Gender<select id="eggGender"><option value="">Any</option><option>Female</option><option>Male</option></select></label>
+<label id="eggRatioLabel">Female ratio<select id="eggRatio"><option value="127">50%</option><option value="31">12.5%</option><option value="63">25%</option><option value="191">75%</option><option value="223">87.5%</option><option value="0">Male only</option><option value="254">Female only</option><option value="255">Genderless</option></select></label>
+</div>
+<label class="check"><input type="checkbox" id="eggShiny">Shiny only</label>
+<label class="check"><input type="checkbox" id="eggMasuda">Different parent languages (Masuda)</label>
+</div>
+<div id="eggPickup" class="stack" hidden>
+<div class="fine">Save facing the Day-Care Man with an egg waiting. Enter parents in deposit order, without held items. Blank parent IVs are unknown. Blank targets accept any value.</div>
+<div id="eggGrid"></div>
+</div>
+<details id="eggLimits"><summary id="eggRange"></summary>
+<div class="fields">
+<label>Min delay<input id="eggLow" type="number" min="1" max="65000" required></label>
+<label>Max delay<input id="eggHigh" type="number" min="1" max="65000" required></label>
+<label>Delay parity<select id="eggParity"><option value="">Both</option><option value="1">Odd</option><option value="0">Even</option></select></label>
+</div>
+<div class="fields" id="pickupBounds">
+<label>Min pickup advance<input id="eggStart" type="number" min="0" max="1500" required></label>
+<label>Max pickup advance<input id="eggEnd" type="number" min="0" max="1500" required></label>
+</div>
+</details>
+<button type="button" id="eggSearch" class="primary"></button>
+<div id="eggStatus" class="fine" role="status"></div>
+<div id="eggPrediction" class="info"></div>
+</section>
+
 <div id="wildSettings" class="stack" hidden>
 <div class="fields">
 <label>Synchronize nature<select id="wildLead"><option value="none">No lead effect</option></select></label>
@@ -591,8 +651,8 @@ systemDark.addEventListener('change',applyColorMode);
 </div>
 <div class="fine" id="methodHint">Both IDs enable nearby shiny checks for the selected encounter.</div>
 <div class="info" id="preview"></div>
-<p>The in-game second sets the seed. Adjust timer seconds for console timing.</p>
-<div class="row"><button type="button" id="reset">Restore defaults</button><button class="primary flex">Save hunt</button></div>
+<p id="timeHelp">The in-game second sets the seed. Adjust timer seconds for console timing.</p>
+<div class="row wraprow" id="saveRowHunt"><button type="button" id="reset">Restore defaults</button><button class="primary flex">Save hunt</button></div>
 </form></dialog>
 <dialog id="volumeBox"><div class="row split"><h2>Sound</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div><div class="stack"><label>Beep volume <output id="vol"></output><input type="range" id="volume" min="0" max="100" data-config></label><button id="testTone">Test final beep</button><p>Bluetooth can delay beeps. Use speakers or wired headphones.</p></div></dialog>
 <dialog id="help" aria-labelledby="guideTitle"><div class="row split dialogHead"><h2 id="guideTitle">Quick guide</h2><button class="icon" data-close aria-label="Close"><i data-i="close"></i></button></div>
@@ -607,6 +667,11 @@ systemDark.addEventListener('change',applyColorMode);
 <p>Use Chatter to record the <a href="https://www.pokemonrng.com/chatot-pitch-finder/" rel="noopener noreferrer" target="_blank">Low reference sound</a> on both Chatot. Keep the console near the mic and space cries about 0.6 seconds apart.</p>
 <p>Skipped ahead? Record 8 clear cries in a row if you have room. Seedline can search up to 1,500 advances ahead. A recovered match marks gaps in the pitch list. Check the switch count and make sure the final cry was captured. If only the seed matches, your current advance is still unknown.</p>
 <p>Use Continue recording for the same attempt. After restarting the game, choose New attempt to return to the timer or New Chatot check to stay here.</p></details>
+<details><summary>Day Care eggs</summary>
+<p>Remove all held items. Deposit parent A first, then B. Save before an egg is waiting. Under Setup, choose Egg and enter both trainer IDs. Use the parents’ game languages for Masuda. Custom supports ordinary species with a fixed offspring species. Use the offspring’s gender ratio and ability slots.</p>
+<p>Find a first egg, save the hunt and verify the seed promptly with roamers, Irwin or Chatot. The field advance is separate from the egg counter. Avoid Joey calls and incoming calls. Bike until the first egg is ready. Save facing the Day-Care Man before accepting. Test-hatch to check the traits, then reset without saving.</p>
+<p>Switch to Pickup IVs. Enter parent IVs in deposit order and search. Save the hunt, hit the pickup seed and verify your position. Count calls or Chatot cries up to the target, then accept the egg immediately. A moving NPC can shift pickup. If the IVs miss, reset without saving to retry the same egg.</p>
+</details>
 <details><summary>Wild encounters</summary><p>For normal land encounters in HGSS, choose Method K · Wild (Land). Select your lead's Synchronize nature or No lead effect. With 0 extra advances, stop on the target advance and use Sweet Scent without moving. If NPCs or other events advance the RNG, identify the encounter you actually hit before adjusting the extra advances. Set encounter slots using PokeFinder for the area and time; Seedline predicts slot, IVs, nature and shininess, not the species. No fishing, surfing, special encounters or other lead effects are modeled.</p></details>
 <details><summary>3DS Helper &amp; calibration</summary><p>Start the helper and hold OK on the 3DS. On a tick, release OK and press Space together. If you miss the 100 ms window, try the next tick.</p>
 <p>A verified match fills Delay hit. If you keep missing in the same direction, review the adjustment and select Calibrate.</p></details>
@@ -1056,6 +1121,7 @@ function nearbyWild(seed,advance,p){
  return null
 }
 function nearby(seed,advance,p){
+ if(p.method==='egg')return null;
  if(!hasIds(p))return null;
  if(p.method==='KW')return nearbyWild(seed,advance,p);
  let a=[],s=seed;for(let i=0;i<advance+1500;i++){s=next(s);a.push(s>>>16)}
@@ -1071,6 +1137,126 @@ function nearby(seed,advance,p){
   }
  }
  return null
+}
+// HGSS eggs use the first MT19937 output for the first new egg. The
+// independent field RNG determines inheritance when that egg is accepted.
+function firstEggPID(seed){
+ let s=seed,joined;
+ for(let i=1;i<=397;i++){
+  s=(Math.imul(1812433253,s^(s>>>30))+i)>>>0;
+  if(i===1)joined=(seed&0x80000000)|(s&0x7fffffff)
+ }
+ let y=s^(joined>>>1)^((joined&1)?0x9908b0df:0);
+ y^=y>>>11;y^=(y<<7)&0x9d2c5680;y^=(y<<15)&0xefc60000;
+ return (y^(y>>>18))>>>0
+}
+function eggShiny(pid,p){return ((pid>>>16)^(pid&65535)^p.tid^p.sid)<8}
+function eggTraits(seed,p){
+ let pid=firstEggPID(seed);
+ if(p.egg.masuda){
+  if(!hasIds(p))return null;
+  for(let i=0;i<4&&!eggShiny(pid,p);i++)pid=(Math.imul(pid,1812433253)+1)>>>0
+ }
+ const ratio=+p.egg.ratio;
+ return {pid:hex(pid),nature:natures[pid%25],ability:pid&1,gender:ratio===255?'Genderless':ratio===254||(pid&255)<ratio?'Female':'Male',shiny:hasIds(p)?eggShiny(pid,p):null}
+}
+function traitsFit(t,e){
+ return (!e.shiny||t.shiny===true)&&(!e.nature||e.nature===t.nature)&&
+  (e.ability===''||+e.ability===t.ability)&&(!e.gender||e.gender===t.gender)
+}
+function eggIVs(state,e){
+ const roll=()=>{state=next(state);return state>>>16};
+ const x=roll(),y=roll(),iv=[x&31,x>>5&31,x>>10&31,y>>5&31,y>>10&31,y&31];
+ // Select three distinct stats in game order before rolling the parents.
+ const pool=[0,1,2,5,3,4],source=Array(6).fill('–');
+ const selected=[6,5,4].map(size=>pool.splice(roll()%size,1)[0]);
+ for(const i of selected){
+  const from=roll()%2?'B':'A';
+  iv[i]=e[from][i];source[i]=from
+ }
+ return {iv,source}
+}
+function pickupAt(seed,advance,e){
+ let s=seed;
+ for(let i=0;i<advance;i++)s=next(s);
+ return eggIVs(s,e)
+}
+function ivsFit(iv,want){return want.every((v,i)=>v===null||v===iv[i])}
+function eggSearchProblem(p){
+ const e=p.egg;
+ if(e.low>e.high)return 'Minimum delay exceeds maximum delay.';
+ if(e.stage==='held'){
+  if((e.shiny||e.masuda)&&!hasIds(p))return 'Enter both trainer IDs for shiny or Masuda searches.';
+  if(e.gender&&(+e.ratio===255||(+e.ratio===254&&e.gender==='Male')||(+e.ratio===0&&e.gender==='Female')))return 'Choose a gender compatible with the selected ratio.'
+ }else{
+  if(e.start>e.end)return 'Minimum pickup advance exceeds maximum.';
+  if(e.want.every(v=>v===null))return 'Set at least one target IV.';
+  if(e.want.filter((v,i)=>v!==null&&v!==e.A[i]&&v!==e.B[i]).length>3)
+   return 'Three stats must be inherited. Enter matching parent IVs for at least '+(e.want.filter(v=>v!==null).length-3)+' target stats or relax the target.'
+ }
+ return ''
+}
+// A raw IV mismatch must be fixed by inheritance. Reject impossible rolls
+// before allocating the stat arrays and drawing six more RNG values.
+function possiblePickup(e){
+ let allowed=0;
+ for(let i=0;i<6;i++){
+  if(e.want[i]!==null&&(e.A[i]===e.want[i]||e.B[i]===e.want[i]))allowed|=1<<i
+ }
+ const possible=new Uint8Array(64);
+ for(let mask=0;mask<64;mask++){
+  let n=mask;
+  for(let i=0;i<3;i++)n&=n-1;
+  possible[mask]=!n&&!(mask&~allowed)
+ }
+ const [hp,atk,def,spa,spd,spe]=e.want;
+ return (x,y)=>possible[
+  (hp!==null&&(x&31)!==hp?1:0)|(atk!==null&&(x>>5&31)!==atk?2:0)|
+  (def!==null&&(x>>10&31)!==def?4:0)|(spa!==null&&(y>>5&31)!==spa?8:0)|
+  (spd!==null&&(y>>10&31)!==spd?16:0)|(spe!==null&&(y&31)!==spe?32:0)]
+}
+// Iterate by delay, then clock time. Slice work into small batches so the
+// standalone file searches offline and can cancel on edits without a server.
+function* eggSearch(p){
+ const e=p.egg,[year,m,d]=p.date.split('-').map(Number);
+ const held=e.stage==='held',possible=held?null:possiblePickup(e);
+ let work=0;
+ for(let delay=e.low;delay<=e.high;delay++){
+  if(e.parity!==''&&delay%2!==+e.parity)continue;
+  if(invalid({...p,delay}))continue;
+  for(let hour=0;hour<24;hour++)for(let minute=0;minute<60;minute++){
+   const seed=(((m*d+minute+p.actual)&255)*0x1000000+hour*65536+delay+year-2000)>>>0;
+   if(held){
+    if(traitsFit(eggTraits(seed,p),e))return {seed,delay,clock:two(hour)+':'+two(minute),goal:0};
+    work+=12
+   }else{
+    let state=seed;
+    for(let a=0;a<e.start;a++)state=next(state);
+    let x=next(state);
+    for(let a=e.start;a<=e.end;a++){
+     const y=next(x);
+     if(possible(x>>>16,y>>>16)&&ivsFit(eggIVs(state,e).iv,e.want))return {seed,delay,clock:two(hour)+':'+two(minute),goal:a};
+     state=x;x=y
+    }
+    work+=e.end+1
+   }
+   if(work>=12000){work=0;yield delay}
+  }
+ }
+ return null
+}
+function eggDefaults(){
+ return {stage:'held',species:'custom',nature:'',ability:'',gender:'',ratio:'127',shiny:true,masuda:false,
+  A:Array(6).fill(null),B:Array(6).fill(null),want:[31,31,31,null,31,31],
+  low:900,high:6000,parity:'',start:16,end:80,times:{}}
+}
+function firstEgg(p){return p.method==='egg'&&p.egg.stage==='held'}
+function eggInstruction(plan,end){
+ if(plan.kind==='none')return 'Retry the timer for this egg stage.';
+ if(plan.kind==='held')return 'Seed matched. Bike until the first new egg is ready. Save facing the Day-Care Man before accepting it.';
+ if(end>plan.k)return 'Past pickup. Reset without saving and retry the pickup timer.';
+ if(end===plan.k)return 'Stop advancing. Close the menu and accept the egg immediately. Watch for NPC movement.';
+ return 'Stop at advance '+plan.k+' and accept the waiting egg immediately. NPCs can advance the RNG.'
 }
 function localDate(){
  const d=new Date();
@@ -1105,6 +1291,10 @@ function seedTime(seed,settings){
 }
 // The chosen shiny belongs to this verified boot. Timer settings stay separate.
 function planForMatch(m,p,targetSeed,previous=null){
+ if(p.method==='egg'){
+  if(m.seed!==targetSeed)return {kind:'none',seed:m.seed,k:null};
+  return firstEgg(p)?{kind:'held',seed:m.seed,k:null}:{kind:'pickup',seed:m.seed,k:p.goal}
+ }
  if(previous?.seed===m.seed&&(previous.k!==null||m.end-previous.searchedAt<100))return previous;
  const wild=p.method==='KW',stop=wild?Math.max(0,p.goal-wildOffset(p)):p.goal;
  const target=()=>wild?{...wildAt(m.seed,p.goal,p),seed:m.seed,k:stop,kind:'target',encounterAdvance:p.goal}:{seed:m.seed,k:stop,kind:'target'};
@@ -1116,6 +1306,7 @@ function planForMatch(m,p,targetSeed,previous=null){
 function remainingFor(plan,end){return plan?.k!=null?plan.k-end:null}
 function advanceLabel(end,plan){return String(end)+(plan?.k!=null?' / '+plan.k:'')}
 function goalTitle(plan,end){
+ if(plan.kind==='held')return 'First egg seed matched';
  const remaining=remainingFor(plan,end);
  if(remaining===null)return 'Different seed';
  if(remaining===0)return plan.kind==='nearby'?'Nearby shiny reached · stop switching':'Target reached · stop switching';
@@ -1651,7 +1842,7 @@ function paint(stage,beat,practice=false){
 }
 function refresh(){
  timing=schedule(p);storage.put('settings',p);load();
- set('seed',hex(timing.seed));set('goalLabel',p.goal);set('setTime',timing.clock);
+ set('seed',hex(timing.seed));eggPanel();set('setTime',timing.clock);
  set('a',fmt(timing.a));set('b',fmt(timing.b));set('before',timing.before);
  set('timingSummary','Delay '+p.delay+' · '+p.beeps+' beeps');
  set('subtitle','HeartGold & SoulSilver · '+p.console+(p.configured?'':' · Example hunt'));
@@ -1675,7 +1866,10 @@ for(let el of inputs){
   if(el.value===''||!el.validity.valid||invalid(np)){load();notify('Check the value. Both stages need enough time for the cues.');return}
   if(k==='auto'||k==='volume'){p=np;set('vol',p.volume+'%');storage.put('settings',p);return}
   if(run||busy||recording){load();return}
-  if(k==='delay'&&p.delay!==v)clearSession();
+  if(k==='delay'&&p.delay!==v){
+   if(p.method==='egg'&&!eggDescription(np).ok){load();notify('That delay misses the egg filters. Choose a seed in Setup.');return}
+   clearSession()
+  }
   if(k==='cd'||k==='delay'){rollback=null;$('delayHit').value=''}
   stopHelper();p=np;refresh()
  }
@@ -1694,9 +1888,154 @@ on('apply',()=>{
  rollback=p.cd;p.cd=cd;$('delayHit').value='';stopHelper();refresh();notify('Calibrated delay set to '+cd)
 });
 on('undo',()=>{if(rollback!==null){p.cd=rollback;rollback=null;refresh()}});
+const statNames=['HP','Atk','Def','SpA','SpD','Spe'];
+const eggFields=['species','nature','ability','gender','ratio','shiny','masuda','low','high','parity','start','end'];
+const eggControl=k=>$('egg'+k[0].toUpperCase()+k.slice(1));
+const eggAbilities={custom:['Slot 0','Slot 1'],scyther:['Swarm','Technician'],larvitar:['Guts','Guts']};
+let eggStage='held',eggTimes={},eggJob=null,priorMethod,ordinaryGoal;
+$('eggNature').insertAdjacentHTML('beforeend',natures.map(n=>'<option>'+n+'</option>').join(''));
+for(const [key,title] of [['A','Parent A · deposited first'],['B','Parent B · deposited second'],['want','Target IVs']]){
+ $('eggGrid').insertAdjacentHTML('beforeend','<strong>'+title+'</strong>'+statNames.map((name,i)=>
+  '<label>'+name+'<input type="number" min="0" max="31" inputmode="numeric" placeholder="'+(key==='want'?'–':'?')+'" aria-label="'+title+' '+name+'" id="iv'+key+i+'"></label>').join(''))
+}
+function abilityOptions(value){
+ const species=$('eggSpecies').value,custom=species==='custom';
+ $('eggRatioLabel').hidden=!custom;
+ if(!custom)$('eggRatio').value='127';
+ $('eggAbility').innerHTML='<option value="">'+(species==='larvitar'?'Guts (either slot)':'Any')+'</option>'+
+  (species==='larvitar'?'':eggAbilities[species].map((name,i)=>'<option value="'+i+'">'+name+'</option>').join(''));
+ $('eggAbility').value=species==='larvitar'?'':value
+}
+function eggForm(e){
+ eggStage=e.stage;eggTimes={...e.times};
+ for(const k of eggFields){
+  const el=eggControl(k);
+  if(el.type==='checkbox')el.checked=e[k];else el.value=e[k]
+ }
+ abilityOptions(e.ability);
+ for(const key of ['A','B','want'])statNames.forEach((_,i)=>$('iv'+key+i).value=e[key][i]??'');
+ priorMethod=p.method;ordinaryGoal=p.method==='egg'?20:p.goal;
+ set('eggStatus','')
+}
+function readEgg(){
+ const e={stage:eggStage,times:{...eggTimes}};
+ for(const k of eggFields){
+  const el=eggControl(k);
+  e[k]=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value
+ }
+ for(const key of ['A','B','want'])e[key]=statNames.map((_,i)=>{
+  const field=$('iv'+key+i);return field.value===''?null:+field.value
+ });
+ return e
+}
+function eggTime(n){
+ const {date,clock,actual,second,delay,goal}=n;
+ return {date,clock,actual,second,delay,goal}
+}
+function restoreEggTime(){
+ const t=eggTimes[eggStage];
+ if(t){
+  for(const k of ['date','clock','actual'])$(k).value=t[k];
+  $('huntDelay').value=t.delay;$('huntSecond').value=t.second
+ }
+ $('goal').value=eggStage==='held'?0:t?.goal??20;
+ $('pasteSeed').value=''
+}
+function switchEgg(stage){
+ if(stage===eggStage)return;
+ cancelEggSearch();
+ eggTimes[eggStage]=eggTime(draft());eggStage=stage;restoreEggTime();preview();
+ $('eggSetup').scrollIntoView({block:'nearest'})
+}
+on('heldStage',()=>switchEgg('held'));
+on('pickupStage',()=>switchEgg('pickup'));
+on('eggSwitch',()=>{
+ if(run||busy||recording)return;
+ setup();switchEgg(firstEgg(p)?'pickup':'held')
+});
+function eggDescription(n){
+ const e=n.egg,seed=schedule(n).seed;
+ if(firstEgg(n)){
+  const t=eggTraits(seed,n);
+  if(!t)return {ok:false,text:'Enter both trainer IDs to predict a Masuda egg.'};
+  const traits=[t.shiny===null?'Shininess unknown':t.shiny?'Shiny':'Non-shiny',t.nature,t.gender,eggAbilities[e.species][t.ability]];
+  return {ok:traitsFit(t,e),text:traits.join(' · ')+'\nPID '+t.pid+' · First egg'}
+ }
+ const {iv,source}=pickupAt(seed,n.goal,e);
+ const inherited=['A','B'].map(k=>k+' → '+(statNames.filter((s,i)=>source[i]===k).join(', ')||'none'));
+ return {ok:ivsFit(iv,e.want),text:'IVs '+iv.map(v=>v??'?').join('/')+'\n'+inherited.join(' · ')}
+}
+function eggPanel(){
+ const egg=p.method==='egg';
+ $('eggPanel').hidden=!egg;
+ set('goalCaption',firstEgg(p)?'Egg':egg?'Pickup advance':'Target advance');
+ set('goalLabel',firstEgg(p)?'First':p.goal);
+ if(!egg)return;
+ const desc=eggDescription(p);
+ set('eggHeading',firstEgg(p)?'1 · First egg':'2 · Pickup IVs');
+ set('eggSummary',(desc.ok?'':'Check target in Setup. ')+desc.text);
+ $('eggSummary').classList.toggle('amber',!desc.ok);
+ set('eggSwitch',firstEgg(p)?'Set up pickup':'First egg')
+}
+function eggControls(){
+ const egg=$('method').value==='egg',held=eggStage==='held';
+ if(priorMethod!==$('method').value){
+  if(egg){ordinaryGoal=$('goal').value;restoreEggTime()}
+  else if(priorMethod==='egg'){eggTimes[eggStage]=eggTime(draft());$('goal').value=ordinaryGoal}
+  priorMethod=$('method').value
+ }
+ $('eggSetup').hidden=!egg;$('methodHint').hidden=egg;$('timeHelp').hidden=egg;
+ $('hunt').classList.toggle('eggMode',egg);
+ $('goal').disabled=egg&&held;$('goal').parentNode.hidden=egg&&held;
+ set('advanceCaption',egg?'Pickup advance':'Target advance');
+ $('eggHeld').hidden=!held;$('eggPickup').hidden=held;$('pickupBounds').hidden=held;
+ for(const el of $('eggSetup').querySelectorAll('input,select'))el.disabled=!egg||!!el.closest('[hidden]');
+ $('heldStage').setAttribute('aria-pressed',held);$('pickupStage').setAttribute('aria-pressed',!held);
+ if(!egg)return;
+ set('eggRange','Search settings · '+$('eggLow').value+'–'+$('eggHigh').value+' delay');
+ set('eggSearch',eggJob?'Cancel search':held?'Find first egg':'Find pickup seed');
+ set('eggPrediction','Complete the target fields.');
+ $('eggPrediction').classList.remove('warn')
+}
+function cancelEggSearch(){
+ if(eggJob){clearTimeout(eggJob.timeout);set('eggSearch',eggStage==='held'?'Find first egg':'Find pickup seed')}
+ eggJob=null;set('eggStatus','')
+}
+$('config').addEventListener('close',cancelEggSearch);
+on('eggSearch',()=>{
+ if(eggJob){cancelEggSearch();preview();return}
+ const n=draft(),e=n.egg;
+ if(!$('hunt').checkValidity()){
+  $('eggLimits').open=true;$('hunt').reportValidity();return
+ }
+ const problem=eggSearchProblem(n);
+ if(problem){set('eggStatus',problem);return}
+ const job=eggJob={iterator:eggSearch(n)};
+ function batch(){
+  if(job!==eggJob)return;
+  const until=performance.now()+15;
+  do{
+   const {done,value}=job.iterator.next();
+   if(done){
+    eggJob=null;
+    if(value){
+     $('clock').value=value.clock;$('huntDelay').value=value.delay;$('goal').value=value.goal;
+     $('pasteSeed').value='';
+     set('eggStatus',hex(value.seed)+' · '+value.clock+':'+two(n.actual)+' · Delay '+value.delay+(firstEgg(n)?'':' · Advance '+value.goal)+'. Save hunt to load this timer.')
+    }else set('eggStatus','No match on this date and second. Try a wider range, another date or fewer filters.');
+    preview();return
+   }
+   set('eggStatus','Searching '+n.date+' at second '+n.actual+' · Delay '+value+' of '+e.high)
+  }while(performance.now()<until);
+  job.timeout=setTimeout(batch,0)
+ }
+ set('eggSearch','Cancel search');job.timeout=setTimeout(batch,0)
+});
+
+
 function setup(){
  if(run||busy||recording)return;
- stopHelper();$('huntDelay').value=p.delay;$('huntSecond').value=p.second;$('pasteSeed').value='';set('solveMsg','Uses the selected year and in-game second.');keys.forEach(k=>$(k).value=p[k]);$('config').showModal();preview()
+ stopHelper();$('huntDelay').value=p.delay;$('huntSecond').value=p.second;$('pasteSeed').value='';set('solveMsg','Uses the selected year and in-game second.');keys.forEach(k=>$(k).value=p[k]);eggForm(p.egg??eggDefaults());$('config').showModal();$('hunt').scrollTop=0;preview()
 }
 function draft(){
  const n={...p,delay:+$('huntDelay').value,second:+$('huntSecond').value};
@@ -1704,9 +2043,13 @@ function draft(){
   const field=$(k);
   n[k]=field.type==='number'&&field.value!==''?Number(field.value):field.value
  }
+ if(n.method==='egg'){
+  n.egg=readEgg();n.egg.times[eggStage]=eggTime(n)
+ }
  return n
 }
 function preview(){
+ eggControls();
  const wild=$('method').value==='KW',n=draft();
  $('wildSettings').hidden=!wild;
  for(const k of ['wildLead','wildOffset','wildSlots'])$(k).disabled=!wild;
@@ -1716,14 +2059,24 @@ function preview(){
  if(wild)set('wildPreview','Complete the target fields to predict an encounter.');
  if(!$('hunt').checkValidity())return set('preview','Complete the target fields.');
  if(invalid(draft()))return set('preview','Check the target delay and stage lengths.');
+ if(n.method==='egg'){
+  const info=eggDescription(n);
+  set('eggPrediction',(info.ok||!hasIds(n)&&n.egg.masuda?'':'Current timer misses filters. ')+info.text);
+  $('eggPrediction').classList.toggle('warn',!info.ok)
+ }
  const s=schedule(n);set('preview','Seed '+hex(s.seed)+' · Set '+$('console').value+' to '+s.date+' at '+s.clock);
  if(wild){
   const r=wildAt(s.seed,n.goal,n);
   set('wildPreview','Encounter '+n.goal+' · stop at '+(n.goal-wildOffset(n))+' · Slot '+r.slot+' · '+r.nature+' · IVs '+r.iv.join('/')+(r.shiny===null?'':r.shiny?' · Shiny':' · Not shiny')+(wildSlotMatches(r,n)?'':' · Outside selected slots'));
  }
 }
-$('hunt').oninput=preview;
+$('hunt').oninput=event=>{
+ cancelEggSearch();
+ if(event.target.id==='eggSpecies')abilityOptions('');
+ preview()
+};
 on('solve',()=>{
+ cancelEggSearch();
  const key=$('pasteSeed').value.trim().replace(/^0x/i,'');
  if(!/^[a-f0-9]{8}$/i.test(key))return set('solveMsg','Enter eight hexadecimal digits.');
  const answer=seedTime(parseInt(key,16),draft());
@@ -1731,13 +2084,22 @@ on('solve',()=>{
  $('date').value=answer.date;$('clock').value=answer.clock;$('huntDelay').value=answer.delay;
  set('solveMsg','Time found. Check the advance and timer seconds.');preview()
 });
-$('hunt').onsubmit=e=>{e.preventDefault();if(invalid(draft())||!$('hunt').checkValidity()){preview();return}p=draft();p.configured=true;rollback=null;$('config').close();$('delayHit').value='';clearSession();refresh()};
+$('hunt').onsubmit=e=>{e.preventDefault();if(invalid(draft())||!$('hunt').checkValidity()){preview();return}const n=draft();
+ if(n.method==='egg'){
+  if(eggJob)return set('eggStatus','Finish or cancel the search before saving.');
+  if(firstEgg(n)&&(n.egg.shiny||n.egg.masuda)&&!hasIds(n))return set('eggStatus','Enter both trainer IDs for shiny or Masuda eggs.');
+  if(!eggDescription(n).ok){
+   set('eggStatus','Find a matching seed or adjust the filters before saving.');
+   $('eggStatus').scrollIntoView({block:'nearest'});return
+  }
+ }
+ p=n;p.configured=true;rollback=null;$('config').close();$('delayHit').value='';clearSession();refresh()};
 on('edit',setup);on('setup',setup);
 on('reset',()=>{if(confirm('Reset timer and hunt settings? This also clears both IDs.')){p={...initial,date:localDate()};rollback=null;$('delayHit').value='';$('config').close();clearSession();refresh()}});
 for(let b of all('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 on('guide',()=>$('help').showModal());on('sound',()=>$('volumeBox').showModal());
 function freeze(v){
- [...inputs.filter(x=>x.id!=='volume'),...['setup','edit','undo','delayHit','helper','practice','verifyRoamers','verifyChatot','verifyPhone','sound','guide','import','seasonBtn'].map($),...all('nav button')].forEach(el=>el.disabled=v);
+ [...inputs.filter(x=>x.id!=='volume'),...['setup','edit','eggSwitch','undo','delayHit','helper','practice','verifyRoamers','verifyChatot','verifyPhone','sound','guide','import','seasonBtn'].map($),...all('nav button')].forEach(el=>el.disabled=v);
  calPreview();weatherStart()
 }
 function navigate(to){
@@ -1963,6 +2325,7 @@ function shinySummary(plan){
  return plan?.kind==='nearby'?'Nearby shiny at '+plan.k+' · '+plan.nature+' · IVs '+plan.iv.join('/'):''
 }
 function advanceInstruction(plan,end){
+ if(p.method==='egg')return eggInstruction(plan,end);
  const remaining=remainingFor(plan,end);
  if(remaining===null)return hasIds(p)?'No shiny found in the next 1,000 advances.':'Add both trainer IDs in Setup to search for nearby shinies.';
  if(p.method==='KW'){
@@ -2028,7 +2391,7 @@ function renderVerified(cries,m,locked,previousEnd){
  if(cries.discarded)desc+='<p class="info warn">Extra sound detected. Check the switch count.</p>';
  const extra=remaining!==null&&remaining<0?nearby(m.seed,m.end,p):null;
  if(extra)desc+='<p class="small">Next shiny · '+(extra.encounterAdvance!=null?'encounter '+extra.encounterAdvance+' (stop at '+extra.k+'), slot '+extra.slot:'advance '+extra.k)+' (+'+(extra.k-m.end)+'), '+extra.nature+'.</p>';
- const green=!m.missing&&remaining!==null&&remaining>=0&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)));
+ const green=!m.missing&&(plan.kind==='held'||remaining!==null&&remaining>=0)&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)));
  const spanLabel=m.missing?n+' detected · '+m.missing+' inferred':(m.end-m.k)+' cries';
  $('result').innerHTML='<h2 class="'+(green?'green':'amber')+'">'+title+'</h2><div class="metrics"><div><small>Seed hit</small><b>'+hex(m.seed)+'</b></div><div><small>Advance</small><b>'+advanceLabel(m.end,plan)+'</b></div><div><small>Delay hit</small><b>'+hit+'</b></div></div><p>'+desc+'</p><p class="small">Advances '+(m.k+1)+'–'+m.end+' · '+spanLabel+'. '+(locked&&!m.suffix&&m.k!==previousEnd?'Check for extra switches before this clip.':'')+'</p>';
  buttons(true,true,extra?()=>{attemptPlan={...extra,seed:m.seed,kind:'nearby'};renderVerified(cries,m,locked,previousEnd)}:null);
@@ -2116,7 +2479,7 @@ function paintLive(rec,{cries,m}){
   rec.liveMatch=m;rec.liveShort=short;
   const remaining=remainingFor(plan,m.end),warning=short||m.repair||m.suffix;
   headline=m.missing?'Last matched advance '+m.end:goalTitle(plan,m.end);
-  color=remaining!==null&&remaining>=0&&!warning&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)))?'green':'amber';
+  color=(plan.kind==='held'||remaining!==null&&remaining>=0)&&!warning&&(p.method!=='KW'||(plan.shiny!==false&&wildSlotMatches(plan,p)))?'green':'amber';
   if(short)detail='Short continuation · confirm the switch count.';
   else if(m.suffix)detail=(m.end-m.k)+' consecutive cries match. Confirm the final cry before advancing.';
   else if(m.missing)detail='Check for missed cries. Confirm '+(m.end-m.k)+' switches before continuing.';
@@ -2427,6 +2790,7 @@ function renderPhone(record=false){
   if(record){clearPhoneLog();$('delayHit').value='';calPreview()}
   const stop=p.method==='KW'?Math.max(0,p.goal-wildOffset(p)):p.goal;
   out.innerHTML='<h2>'+(phoneAnchor?'Continue from Chatot':'Check your seed')+'</h2><p>'+(phoneAnchor?'Enter each completed call to track your advance.':'Enter the responses in order. Around 8–12 calls are usually needed to identify the seed.')+'</p><p class="info">Starting advance <b>'+initialAdvance+'</b> · configured stop <b>'+stop+'</b>.</p>'+(stop-initialAdvance<8?'<p class="info warn">The target is close. Verify using roamers or Chatot if calls would advance past it.</p>':'')+'<div class="row"><button id="phoneRetry">Back to timer</button></div>';
+  if(firstEgg(p))out.querySelector('.info').textContent='Verify the seed with Irwin or Elm. These calls leave the first egg available.';
   on('phoneRetry',newAttempt);return
  }
  const hits=phoneAnchor?(()=>{
@@ -2442,13 +2806,14 @@ function renderPhone(record=false){
  let html='';
  if(unique){
   phonePlan=planForMatch(unique,p,timing.seed,phonePlan);
-  const remaining=remainingFor(phonePlan,unique.end),target=unique.seed===timing.seed,ok=remaining!==null&&remaining>=0;
+  const remaining=remainingFor(phonePlan,unique.end),target=unique.seed===timing.seed,ok=phonePlan.kind==='held'||remaining!==null&&remaining>=0;
   const label=phonePlan.kind==='nearby'?'Nearby shiny':'Target';
-  const t=remaining===null?'Seed identified':remaining===0?label+' reached · stop calling':remaining<0?'Past '+label.toLowerCase()+' by '+(-remaining):remaining+' more '+(remaining===1?'call':'calls');
+  const t=phonePlan.kind==='held'?'First egg seed matched':remaining===null?'Seed identified':remaining===0?label+' reached · stop calling':remaining<0?'Past '+label.toLowerCase()+' by '+(-remaining):remaining+' more '+(remaining===1?'call':'calls');
   html='<h2 class="'+(ok?'green':'amber')+'">'+t+'</h2><div class="metrics"><div><small>Seed hit</small><b>'+hex(unique.seed)+'</b></div><div><small>Advance</small><b>'+advanceLabel(unique.end,phonePlan)+'</b></div><div><small>Delay hit</small><b>'+unique.delay+'</b></div></div>';
   html+='<p class="small">'+(target?'Target seed matched.':'Target seed missed · delay '+sign(unique.d)+' · second '+sign(unique.t)+' s.')+(phoneAnchor?' Confirmed against the last Chatot position.':' Unique within the selected search range.')+'</p>';
   if(shinySummary(phonePlan))html+='<p class="info"><b>'+shinySummary(phonePlan)+'</b></p>';
-  if(remaining===0)html+='<p class="info">Stop calling. '+(p.method==='KW'?'Use Sweet Scent with the configured lead and offset.':'Proceed to the encounter.')+' Allow for NPC movement.</p>';
+  if(p.method==='egg')html+='<p class="info'+(ok?'':' warn')+'">'+eggInstruction(phonePlan,unique.end)+'</p>';
+  else if(remaining===0)html+='<p class="info">Stop calling. '+(p.method==='KW'?'Use Sweet Scent with the configured lead and offset.':'Proceed to the encounter.')+' Allow for NPC movement.</p>';
   else if(remaining===null)html+='<p class="info warn">No nearby shiny plan. Retry the timer or add trainer IDs to Setup.</p>';
   else if(remaining>0)html+='<p class="info">Next expected response: <b>'+unique.next+' · '+phoneText[phoneCaller][unique.next]+'</b></p>';
   html+='<div class="row"><button id="phoneRetry">Retry timer</button><button id="phoneChatot" class="primary">Continue with Chatot</button></div>';
@@ -2468,7 +2833,9 @@ function renderPhone(record=false){
 }
 function phoneHandoff(unique){
  sync={seed:unique.seed,end:unique.end};attemptPlan=phonePlan;
- $('result').innerHTML='<h2>Continue from verified phone calls</h2><p>Advance '+unique.end+' · seed '+hex(unique.seed)+'. Record Chatot from this position; each cry advances the RNG by 1.</p>';
+ if(p.method==='egg'){
+  $('result').innerHTML='<h2>'+goalTitle(phonePlan,unique.end)+'</h2><p>'+eggInstruction(phonePlan,unique.end)+'</p>'
+ }else $('result').innerHTML='<h2>Continue from verified phone calls</h2><p>Advance '+unique.end+' · seed '+hex(unique.seed)+'. Record Chatot from this position; each cry advances the RNG by 1.</p>';
  $('details').hidden=true;showAdvanceCount(0,sync,attemptPlan);$('record').innerHTML=icon('mic')+'Continue'
 }
 initAtlas();refresh();startLabel();
